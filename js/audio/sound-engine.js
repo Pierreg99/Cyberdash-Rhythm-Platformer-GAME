@@ -21,6 +21,7 @@ export class CryoAudioEngine {
         this.analyser = null;
 
         this.isPlaying = false;
+        this.isPaused = false;
         this.bpm = 140;
         this.rootFreq = 32.70; // C1
         this.scale = SCALES.AEOLIAN;
@@ -235,11 +236,25 @@ export class CryoAudioEngine {
 
     stop() {
         this.isPlaying = false;
+        this.isPaused = false;
         clearTimeout(this.timerID);
     }
 
+    pause() {
+        this.isPaused = true;
+        clearTimeout(this.timerID);
+        this.ctx?.suspend();
+    }
+
+    resume() {
+        if (!this.isPaused) return;
+        this.isPaused = false;
+        this.ctx?.resume();
+        if (this.isPlaying) this.scheduler();
+    }
+
     playSFX(type) {
-        if (!this.ctx) return;
+        if (!this.ctx || this.isPaused) return;
         this.init();
         const t = this.ctx.currentTime;
         const osc = this.ctx.createOscillator();

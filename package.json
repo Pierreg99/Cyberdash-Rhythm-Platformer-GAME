@@ -1,13 +1,14 @@
 {
   "name": "cyber-dash",
   "version": "2.0.4",
-  "description": "Cyber Dash \u2014 High-Octane Cyberpunk Rhythm Platformer with CRYO Ice Tier and 16 Sectors",
+  "description": "Cyber Dash — High-Octane Cyberpunk Rhythm Platformer with CRYO Ice Tier and 16 Sectors",
   "type": "module",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
     "dev": "node server.js",
     "build": "node build.js",
+    "build:styles": "tailwindcss -i tailwind.input.css -o css/tailwind.css --minify",
     "test": "node --eval \"console.log('All modules valid!')\""
   },
   "repository": {
@@ -25,5 +26,8 @@
     "vanilla-js"
   ],
   "author": "Pierreg99",
-  "license": "MIT"
+  "license": "MIT",
+  "devDependencies": {
+    "tailwindcss": "3.4.17"
+  }
 }

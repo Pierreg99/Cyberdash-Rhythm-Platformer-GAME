@@ -51,6 +51,20 @@ Keine Qualitätszahl, kein Paketstand und keine Runtime, die nicht als Datei in 
 
 <p align="center"><sub>Fläche nach Cryo Core Lite v1.5 · Tokens #0A0A0A / #141414 / #7EB8C9</sub></p>
 
+## Android
+
+The Android app runs the same game assets offline and saves progress on the device. It supports Android 8.0 and up.
+
+Install JDK 17 or newer and Android SDK Platform 36 to build the APK.
+
+```sh
+cd android
+./gradlew :app:assembleDebug
+```
+
+The signed debug APK is written to `android/app/build/outputs/apk/debug/app-debug.apk` from the repository root.
+
+After editing Tailwind utility classes, run `npm ci` and `npm run build:styles` from the repository root. The web and Android builds both use the generated `css/tailwind.css`.
 
 <details>
 <summary>Bisheriger README-Text</summary>

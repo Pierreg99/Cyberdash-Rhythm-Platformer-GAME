@@ -14,6 +14,10 @@ import { StorageManager } from './ui/storage.js';
 import { MenuManager } from './ui/menu-manager.js';
 import { icon as cdIcon } from './ui/icons.js';
 
+const STEP_MS = 1000 / 60;
+const MIN_CANVAS_HEIGHT = 540;
+const JUMP_KEYS = new Set(['Space', 'ArrowUp', 'KeyW']);
+
 export class CyberDashGame {
     constructor() {
         this.canvas = document.getElementById('render-core');
@@ -34,22 +38,26 @@ export class CyberDashGame {
         this.menu = new MenuManager(this);
 
         this.input = { hold: false, tap: false };
+        this.jumpInputs = new Set();
         this.groundY = 0;
-        this.lastTime = 0;
+        this.lastTime = null;
+        this.stepBudget = 0;
+        this.respawnInMs = 0;
         this.fps = 60;
         this.frameCount = 0;
         this.lastFpsUpdate = 0;
 
-        this.editorMouseDown = false;
-        this.editorRightClick = false;
+        this.editorPointer = null;
     }
 
     init() {
         this.resize();
         window.addEventListener('resize', () => this.resize());
-        if (window.visualViewport) {
-            window.visualViewport.addEventListener('resize', () => this.resize());
-        }
+        window.visualViewport?.addEventListener('resize', () => this.resize());
+        window.addEventListener('blur', () => this.clearInput());
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) this.handleBackground();
+        });
         this.bindTouchControls();
         this.bindInputEvents();
         this.setupEditorPaletteUI();
@@ -64,95 +72,151 @@ export class CyberDashGame {
     }
 
     resize() {
-        const vv = window.visualViewport;
-        const w = Math.floor((vv && vv.width) || window.innerWidth);
-        const h = Math.floor((vv && vv.height) || window.innerHeight);
-        this.canvas.width = w;
-        this.canvas.height = h;
-        this.groundY = this.canvas.height - Math.max(90, Math.round(h * 0.12));
-        this.camera.init(this.canvas.width, this.canvas.height, this.groundY);
+        const { width, height } = this.canvas.getBoundingClientRect();
+        if (width <= 0 || height <= 0) return;
+
+        // Keep enough vertical room for the authored tracks on short landscape screens.
+        const h = Math.max(MIN_CANVAS_HEIGHT, Math.round(height));
+        const w = Math.round(width * h / height);
+        if (w !== this.canvas.width || h !== this.canvas.height || !this.groundY) {
+            const groundY = h - Math.max(90, Math.round(h * 0.12));
+            const groundShift = groundY - this.groundY;
+            if (this.isRunning() || this.mode === 'PAUSED' || this.mode === 'VICTORY') {
+                if (this.player.gravityDir !== -1 || this.player.y !== 0) {
+                    this.player.y = Math.max(0, this.player.y + groundShift);
+                }
+                for (const cp of this.checkpoints) {
+                    if (cp.gravityDir !== -1 || cp.y !== 0) cp.y = Math.max(0, cp.y + groundShift);
+                }
+                this.player.trails.length = 0;
+                this.particles.reset();
+            }
+            this.canvas.width = w;
+            this.canvas.height = h;
+            this.groundY = groundY;
+            this.camera.init(w, h, groundY);
+        }
         this.updateTouchControls();
     }
 
-
-    prefersTouchUI() {
-        return window.matchMedia('(pointer: coarse)').matches || window.matchMedia('(hover: none)').matches;
+    isRunning() {
+        return this.mode === 'PLAYING' || this.mode === 'EDITOR_PLAY';
     }
 
     updateTouchControls() {
         const el = document.getElementById('touch-controls');
-        if (!el) return;
-        const show = this.prefersTouchUI() && (this.mode === 'PLAYING' || this.mode === 'EDITOR_PLAY');
+        const show = this.isRunning() && window.matchMedia('(any-pointer: coarse), (hover: none)').matches;
         el.classList.toggle('hidden', !show);
-        el.setAttribute('aria-hidden', show ? 'false' : 'true');
+        el.setAttribute('aria-hidden', String(!show));
+    }
+
+    pressJump(source) {
+        if (!this.isRunning() || this.jumpInputs.has(source)) return false;
+        this.jumpInputs.add(source);
+        this.input.hold = true;
+        this.input.tap = true;
+        StorageManager.incrementStat('totalJumps', 1);
+        return true;
+    }
+
+    releaseJump(source) {
+        this.jumpInputs.delete(source);
+        this.input.hold = this.jumpInputs.size > 0;
+    }
+
+    clearInput() {
+        this.jumpInputs.clear();
+        this.input.hold = false;
+        this.input.tap = false;
+        this.editorPointer = null;
+        document.getElementById('touch-jump').classList.remove('is-active');
+    }
+
+    handleBackground() {
+        this.clearInput();
+        this.lastTime = null;
+        if (this.isRunning()) this.togglePause();
+    }
+
+    handleBack() {
+        const profile = document.getElementById('oauth-modal');
+        if (!profile.classList.contains('hidden')) profile.classList.add('hidden');
+        else if (this.mode === 'EDITOR_PLAY') this.returnToEditorFromPlay();
+        else if (this.mode === 'PLAYING' || this.mode === 'PAUSED') this.togglePause();
+        else if (this.mode === 'EDITOR') document.getElementById('btn-editor-exit').click();
+        else if (this.mode === 'VICTORY') document.getElementById('btn-victory-hub').click();
+        else if (this.menu.currentTab !== 'levels') this.menu.switchTab('levels');
+        else return false;
+        return true;
     }
 
     bindTouchControls() {
         const btn = document.getElementById('touch-jump');
-        if (!btn) return;
-        const down = (e) => {
+        btn.addEventListener('pointerdown', e => {
+            if (!e.isPrimary || e.button !== 0 || !this.pressJump(e.pointerId)) return;
             e.preventDefault();
-            e.stopPropagation();
+            btn.setPointerCapture(e.pointerId);
             btn.classList.add('is-active');
-            this.input.hold = true;
-            this.input.tap = true;
-            if (this.mode === 'PLAYING' || this.mode === 'EDITOR_PLAY') {
-                StorageManager.incrementStat('totalJumps', 1);
-            }
-        };
-        const up = (e) => {
-            e.preventDefault();
-            e.stopPropagation();
+        });
+        const release = e => {
+            if (!e.isPrimary) return;
+            this.releaseJump(e.pointerId);
             btn.classList.remove('is-active');
-            this.input.hold = false;
         };
-        btn.addEventListener('pointerdown', down);
-        btn.addEventListener('pointerup', up);
-        btn.addEventListener('pointercancel', up);
-        btn.addEventListener('pointerleave', up);
+        for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+            btn.addEventListener(event, release);
+        }
+        // Keyboard and assistive activation of the visible button produce a click without a press.
+        btn.addEventListener('click', e => {
+            if (e.detail === 0 && this.pressJump('jump-button')) this.releaseJump('jump-button');
+        });
+    }
+
+    canvasPoint(event) {
+        const rect = this.canvas.getBoundingClientRect();
+        return {
+            x: (event.clientX - rect.left) * this.canvas.width / rect.width,
+            y: (event.clientY - rect.top) * this.canvas.height / rect.height
+        };
     }
 
     bindInputEvents() {
-        const onDown = (e) => {
-            if (e.target && e.target.closest('button, input, select, .nav-tab, .grid-item-card, .btn-cyber')) return;
-            if (e.type === 'keydown' && e.code !== 'Space' && e.code !== 'ArrowUp' && e.code !== 'KeyW') return;
+        window.addEventListener('keydown', e => {
+            if (e.repeat || !JUMP_KEYS.has(e.code) || e.target.closest?.('button, input, select, textarea')) return;
+            if (this.pressJump(e.code)) e.preventDefault();
+        });
+        window.addEventListener('keyup', e => {
+            if (JUMP_KEYS.has(e.code)) this.releaseJump(e.code);
+        });
 
-            this.input.hold = true;
-            this.input.tap = true;
-
-            if (this.mode === 'PLAYING' || this.mode === 'EDITOR_PLAY') {
-                StorageManager.incrementStat('totalJumps', 1);
-            }
-        };
-
-        const onUp = (e) => {
-            if (e.type === 'keyup' && e.code !== 'Space' && e.code !== 'ArrowUp' && e.code !== 'KeyW') return;
-            this.input.hold = false;
-        };
-
-        window.addEventListener('keydown', onDown);
-        window.addEventListener('keyup', onUp);
-
-        this.canvas.addEventListener('pointerdown', (e) => {
-            if (this.mode === 'EDITOR') {
-                this.editorMouseDown = true;
-                this.editorRightClick = e.button === 2;
-                this.editor.handleGridClick(e.clientX, e.clientY, this.groundY, this.editorRightClick);
-            } else {
-                onDown(e);
+        this.canvas.addEventListener('pointerdown', e => {
+            if (this.mode === 'EDITOR' && !this.editorPointer && (e.button === 0 || e.button === 2)) {
+                const { x, y } = this.canvasPoint(e);
+                this.editorPointer = { id: e.pointerId, x, erase: e.button === 2 };
+                this.canvas.setPointerCapture(e.pointerId);
+                if (this.editor.tool !== 'pan') this.editor.handleGridClick(x, y, this.groundY, e.button === 2);
+            } else if (e.button === 0 && this.pressJump(e.pointerId)) {
+                this.canvas.setPointerCapture(e.pointerId);
             }
         });
 
-        this.canvas.addEventListener('pointermove', (e) => {
-            if (this.mode === 'EDITOR' && this.editorMouseDown) {
-                this.editor.handleGridClick(e.clientX, e.clientY, this.groundY, this.editorRightClick);
+        this.canvas.addEventListener('pointermove', e => {
+            if (this.mode !== 'EDITOR' || this.editorPointer?.id !== e.pointerId) return;
+            const { x, y } = this.canvasPoint(e);
+            if (this.editor.tool === 'pan') {
+                this.editor.camX = Math.max(0, this.editor.camX + this.editorPointer.x - x);
+                this.editorPointer.x = x;
+            } else if (x >= 0 && x < this.canvas.width && y >= 0 && y < this.canvas.height) {
+                this.editor.handleGridClick(x, y, this.groundY, this.editorPointer.erase);
             }
         });
 
-        window.addEventListener('pointerup', () => {
-            this.editorMouseDown = false;
-            this.input.hold = false;
-        });
+        for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+            this.canvas.addEventListener(event, e => {
+                if (this.editorPointer?.id === e.pointerId) this.editorPointer = null;
+                this.releaseJump(e.pointerId);
+            });
+        }
 
         this.canvas.addEventListener('contextmenu', (e) => {
             if (this.mode === 'EDITOR') e.preventDefault();
@@ -168,6 +232,7 @@ export class CyberDashGame {
 
         // Hotkeys
         window.addEventListener('keydown', (e) => {
+            if (e.repeat || e.target.closest?.('input, textarea, select')) return;
             if (e.code === 'Escape') {
                 if (this.mode === 'PLAYING') this.togglePause();
                 else if (this.mode === 'PAUSED') this.togglePause();
@@ -176,15 +241,11 @@ export class CyberDashGame {
 
             // Pause Modal Hotkeys
             if (this.mode === 'PAUSED') {
-                if (e.code === 'KeyR') {
-                    this.togglePause();
-                    this.attempts++;
-                    StorageManager.incrementStat('totalAttempts', 1);
-                    this.resetRun();
-                } else if (e.code === 'KeyP') {
-                    document.getElementById('btn-pause-practice')?.click();
+                if (e.code === 'KeyR') document.getElementById('btn-pause-restart').click();
+                else if (e.code === 'KeyP' && this.pausedMode === 'PLAYING') {
+                    document.getElementById('btn-pause-practice').click();
                 } else if (e.code === 'KeyH' || e.code === 'KeyB') {
-                    this.returnToMenu();
+                    document.getElementById('btn-pause-exit').click();
                 }
             }
 
@@ -198,43 +259,10 @@ export class CyberDashGame {
     }
 
     bindGameControlsUI() {
-        // Level Carousel Prev/Next
-        const prevBtn = document.getElementById('btn-prev-lvl');
-        if (prevBtn) {
-            prevBtn.onclick = () => {
-                const total = LEVELS.length + StorageManager.getCustomLevels().length;
-                this.menu.selectedLevelIndex = (this.menu.selectedLevelIndex - 1 + total) % total;
-                this.menu.updateLevelSelectUI();
-                this.soundEngine.playSFX('jump');
-            };
-        }
-
-        const nextBtn = document.getElementById('btn-next-lvl');
-        if (nextBtn) {
-            nextBtn.onclick = () => {
-                const total = LEVELS.length + StorageManager.getCustomLevels().length;
-                this.menu.selectedLevelIndex = (this.menu.selectedLevelIndex + 1) % total;
-                this.menu.updateLevelSelectUI();
-                this.soundEngine.playSFX('jump');
-            };
-        }
-
-        // Play and Practice buttons
-        const playBtn = document.getElementById('btn-hub-play');
-        if (playBtn) {
-            playBtn.onclick = () => {
-                const allLevels = [...LEVELS, ...StorageManager.getCustomLevels()];
-                const lvl = allLevels[this.menu.selectedLevelIndex] || LEVELS[0];
-                this.startLevel(lvl, false);
-            };
-        }
-
-        const pracBtn = document.getElementById('btn-hub-practice');
-        if (pracBtn) {
-            pracBtn.onclick = () => {
-                const allLevels = [...LEVELS, ...StorageManager.getCustomLevels()];
-                const lvl = allLevels[this.menu.selectedLevelIndex] || LEVELS[0];
-                this.startLevel(lvl, true);
+        for (const [id, practice] of [['btn-hub-play', false], ['btn-hub-practice', true]]) {
+            document.getElementById(id).onclick = () => {
+                const levels = [...LEVELS, ...StorageManager.getCustomLevels()];
+                this.startLevel(levels[this.menu.selectedLevelIndex] || LEVELS[0], practice);
             };
         }
 
@@ -267,12 +295,14 @@ export class CyberDashGame {
                 }
                 const txt = document.getElementById('pause-practice-txt');
                 if (txt) txt.innerText = this.isPractice ? 'DISABLE PRACTICE MODE' : 'ENABLE PRACTICE MODE';
-                this.soundEngine.playSFX('menu_switch');
             };
         }
 
         const exitBtn = document.getElementById('btn-pause-exit');
-        if (exitBtn) exitBtn.onclick = () => this.returnToMenu();
+        if (exitBtn) exitBtn.onclick = () => {
+            if (this.pausedMode === 'EDITOR_PLAY') this.returnToEditorFromPlay();
+            else this.returnToMenu();
+        };
 
         // Practice HUD Actions
         const cpAddBtn = document.getElementById('btn-cp-add');
@@ -316,30 +346,16 @@ export class CyberDashGame {
             btn.innerHTML = `${cdIcon(item.icon, { size: 16 })} <span>${item.name}</span>`;
             btn.onclick = () => {
                 this.editor.selectedType = item.type;
-                this.editor.tool = 'place';
+                this.selectEditorTool('place');
                 this.setupEditorPaletteUI();
             };
             container.appendChild(btn);
         });
 
-        // Editor Toolbar Action Bindings
-        const toolPlace = document.getElementById('btn-tool-place');
-        if (toolPlace) {
-            toolPlace.onclick = () => {
-                this.editor.tool = 'place';
-                toolPlace.classList.add('selected');
-                document.getElementById('btn-tool-erase')?.classList.remove('selected');
-            };
+        for (const tool of ['place', 'erase', 'pan']) {
+            document.getElementById(`btn-tool-${tool}`).onclick = () => this.selectEditorTool(tool);
         }
-
-        const toolErase = document.getElementById('btn-tool-erase');
-        if (toolErase) {
-            toolErase.onclick = () => {
-                this.editor.tool = 'erase';
-                toolErase.classList.add('selected');
-                document.getElementById('btn-tool-place')?.classList.remove('selected');
-            };
-        }
+        this.selectEditorTool(this.editor.tool);
 
         const btnTest = document.getElementById('btn-editor-test');
         if (btnTest) {
@@ -375,16 +391,28 @@ export class CyberDashGame {
         if (btnExport) {
             btnExport.onclick = () => {
                 const json = this.editor.exportJSON();
+                if (!navigator.clipboard) {
+                    prompt('Level JSON:', json);
+                    return;
+                }
                 navigator.clipboard.writeText(json).then(() => {
                     alert('Level JSON copied to clipboard!');
-                }).catch(() => {
-                    prompt('Level JSON:', json);
-                });
+                }).catch(() => prompt('Level JSON:', json));
             };
         }
     }
 
+    selectEditorTool(tool) {
+        this.editor.tool = tool;
+        for (const name of ['place', 'erase', 'pan']) {
+            const button = document.getElementById(`btn-tool-${name}`);
+            button.classList.toggle('selected', name === tool);
+            button.setAttribute('aria-pressed', String(name === tool));
+        }
+    }
+
     openEditor(levelObj = null) {
+        this.clearInput();
         this.mode = 'EDITOR';
         this.updateTouchControls();
         this.editor.initLevel(levelObj);
@@ -409,40 +437,30 @@ export class CyberDashGame {
     }
 
     startEditorTestPlay() {
-        this.mode = 'EDITOR_PLAY';
-        this.updateTouchControls();
-        document.getElementById('editor-ui-overlay')?.classList.add('hidden');
-        document.getElementById('hud-layer')?.classList.remove('hidden');
-        document.getElementById('btn-editor-return-hud')?.classList.remove('hidden');
-
-        this.activeLevel = this.editor.level;
-        this.isPractice = true;
-        this.attempts = 1;
-        this.checkpoints = [];
-
-        this.soundEngine.start(this.activeLevel.audioTrack);
-        this.resetRun();
+        this.startLevel(this.editor.level, true, 'EDITOR_PLAY');
     }
 
     returnToEditorFromPlay() {
         this.soundEngine.stop();
+        this.clearInput();
         this.mode = 'EDITOR';
         this.updateTouchControls();
-        document.getElementById('hud-layer')?.classList.add('hidden');
-        document.getElementById('btn-editor-return-hud')?.classList.add('hidden');
-        document.getElementById('editor-ui-overlay')?.classList.remove('hidden');
+        for (const id of ['hud-layer', 'pause-layer', 'freeze-vignette', 'btn-editor-return-hud']) {
+            document.getElementById(id).classList.add('hidden');
+        }
+        document.getElementById('editor-ui-overlay').classList.remove('hidden');
     }
 
-    startLevel(level, isPracticeMode = false) {
+    startLevel(level, isPracticeMode = false, mode = 'PLAYING') {
         this.activeLevel = level;
         this.isPractice = isPracticeMode;
         this.attempts = 1;
         this.checkpoints = [];
         this.coinsFoundInRun = [false, false, false];
-        this.mode = 'PLAYING';
+        this.mode = mode;
         this.updateTouchControls();
 
-        StorageManager.incrementStat('totalAttempts', 1);
+        if (mode === 'PLAYING') StorageManager.incrementStat('totalAttempts', 1);
 
         // Hide all modals & menu immediately and show HUD
         const menuLayer = document.getElementById('menu-layer');
@@ -452,6 +470,7 @@ export class CyberDashGame {
             menuLayer.style.pointerEvents = 'none';
         }
 
+        document.getElementById('editor-ui-overlay').classList.add('hidden');
         document.getElementById('victory-modal')?.classList.add('hidden');
         document.getElementById('pause-layer')?.classList.add('hidden');
 
@@ -491,11 +510,11 @@ export class CyberDashGame {
             }
         }
 
-        document.getElementById('btn-editor-return-hud')?.classList.add('hidden');
+        document.getElementById('btn-editor-return-hud').classList.toggle('hidden', mode !== 'EDITOR_PLAY');
         const attemptEl = document.getElementById('attempt-counter');
         if (attemptEl) attemptEl.innerText = `ATTEMPT 1`;
 
-        if (this.isPractice) {
+        if (isPracticeMode && mode === 'PLAYING') {
             document.getElementById('practice-hud')?.classList.remove('hidden');
         } else {
             document.getElementById('practice-hud')?.classList.add('hidden');
@@ -510,12 +529,18 @@ export class CyberDashGame {
     }
 
     togglePause() {
-        if (this.mode === 'PLAYING') {
+        if (this.isRunning()) {
+            this.pausedMode = this.mode;
             this.mode = 'PAUSED';
+            this.clearInput();
+            this.stepBudget = 0;
             this.updateTouchControls();
             const pauseLayer = document.getElementById('pause-layer');
             if (pauseLayer) {
                 pauseLayer.classList.remove('hidden');
+                const editing = this.pausedMode === 'EDITOR_PLAY';
+                document.getElementById('btn-pause-practice').classList.toggle('hidden', editing);
+                document.getElementById('pause-exit-label').textContent = editing ? 'RETURN TO LAB' : 'RETURN TO SECTOR MATRIX';
 
                 // Populate Level Information
                 const lvlNameEl = document.getElementById('pause-lvl-name');
@@ -537,16 +562,18 @@ export class CyberDashGame {
                 const pracTxt = document.getElementById('pause-practice-txt');
                 if (pracTxt) pracTxt.innerText = this.isPractice ? 'DISABLE PRACTICE MODE' : 'ENABLE PRACTICE MODE';
             }
-            if (this.soundEngine && this.soundEngine.ctx) this.soundEngine.ctx.suspend();
+            this.soundEngine.pause();
         } else if (this.mode === 'PAUSED') {
-            this.mode = 'PLAYING';
+            this.mode = this.pausedMode;
+            this.lastTime = null;
             this.updateTouchControls();
             document.getElementById('pause-layer')?.classList.add('hidden');
-            if (this.soundEngine && this.soundEngine.ctx) this.soundEngine.ctx.resume();
+            this.soundEngine.resume();
         }
     }
 
     returnToMenu() {
+        this.clearInput();
         if (this.soundEngine) this.soundEngine.stop();
         this.mode = 'MENU';
         this.updateTouchControls();
@@ -619,44 +646,47 @@ export class CyberDashGame {
 
         StorageManager.incrementStat('totalCrashes', 1);
 
-        setTimeout(() => {
-            if (this.isPractice && this.checkpoints.length > 0) {
-                const cp = this.checkpoints[this.checkpoints.length - 1];
-                this.player.x = cp.x;
-                this.player.y = cp.y;
-                this.player.vy = 0;
-                this.player.form = cp.form;
-                this.player.gravityDir = cp.gravityDir;
-                this.player.isMini = cp.isMini;
-                this.player.s = cp.isMini ? this.player.baseSize * 0.65 : this.player.baseSize;
-                this.player.setSpeed(cp.speedMult);
-                this.player.dead = false;
-                this.player.frozen = false;
-                this.player.freezeTimer = 0;
-                this.input.tap = false;
-                this.input.hold = false;
-            } else {
-                this.attempts++;
-                StorageManager.incrementStat('totalAttempts', 1);
-                const attemptEl = document.getElementById('attempt-counter');
-                if (attemptEl) attemptEl.innerText = `ATTEMPT ${this.attempts}`;
-                this.resetRun();
-            }
-        }, 500);
+        this.respawnInMs = 500;
+    }
+
+    respawn() {
+        if (this.isPractice && this.checkpoints.length > 0) {
+            const cp = this.checkpoints[this.checkpoints.length - 1];
+            this.player.x = cp.x;
+            this.player.y = cp.y;
+            this.player.vy = 0;
+            this.player.form = cp.form;
+            this.player.gravityDir = cp.gravityDir;
+            this.player.isMini = cp.isMini;
+            this.player.s = cp.isMini ? this.player.baseSize * 0.65 : this.player.baseSize;
+            this.player.setSpeed(cp.speedMult);
+            this.player.dead = false;
+            this.player.frozen = false;
+            this.player.freezeTimer = 0;
+            this.clearInput();
+        } else {
+            this.attempts++;
+            StorageManager.incrementStat('totalAttempts', 1);
+            const attemptEl = document.getElementById('attempt-counter');
+            if (attemptEl) attemptEl.innerText = `ATTEMPT ${this.attempts}`;
+            this.resetRun();
+        }
     }
 
     resetRun() {
         this.player.reset();
         this.player.setCustomization(this.menu.garageConfig);
         this.player.y = this.groundY - this.player.s;
+        this.player.grounded = true;
         this.player.dead = false;
         this.player.frozen = false;
         this.player.freezeTimer = 0;
         this.particles.reset();
         this.camera.x = 0;
         this.camera.shakeTime = 0;
-        this.input.tap = false;
-        this.input.hold = false;
+        this.respawnInMs = 0;
+        this.stepBudget = 0;
+        this.clearInput();
 
         const progFill = document.getElementById('progress-fill');
         if (progFill) progFill.style.width = '0%';
@@ -678,7 +708,13 @@ export class CyberDashGame {
 
     handleLevelComplete() {
         if (this.mode === 'VICTORY') return;
+        if (this.mode === 'EDITOR_PLAY') {
+            this.returnToEditorFromPlay();
+            alert('TEST RUN COMPLETE!');
+            return;
+        }
         this.mode = 'VICTORY';
+        this.clearInput();
         this.updateTouchControls();
 
         this.soundEngine.stop();
@@ -693,12 +729,8 @@ export class CyberDashGame {
         document.getElementById('practice-hud')?.classList.add('hidden');
         document.getElementById('pause-layer')?.classList.add('hidden');
 
-        if (this.mode === 'EDITOR_PLAY') {
-            alert('TEST RUN COMPLETE!');
-            this.returnToEditorFromPlay();
-        } else {
-            this.menu.showVictoryScreen(this.activeLevel, this.attempts, this.coinsFoundInRun);
-        }
+        document.getElementById('btn-victory-next').classList.toggle('hidden', typeof this.activeLevel.id !== 'number');
+        this.menu.showVictoryScreen(this.activeLevel, this.attempts, this.coinsFoundInRun);
     }
 
     updateEqualizerUI() {
@@ -711,8 +743,98 @@ export class CyberDashGame {
         });
     }
 
+    updateRun(deltaMs) {
+        this.camera.update(this.player.x, deltaMs);
+        if (this.player.dead) {
+            this.respawnInMs -= deltaMs;
+            if (this.respawnInMs <= 0) this.respawn();
+            return;
+        }
+
+        this.player.update(this.input, this.soundEngine);
+
+        // Speed warp particles
+        if (this.player.speedMult > 1.0) {
+            this.particles.emitSpeedWarp(this.camera.x, this.player.y, this.player.speedMult, this.canvas.width, this.canvas.height);
+        }
+
+        // Physics Collision
+        PhysicsEngine.check(
+            this.player,
+            this.activeLevel.data,
+            this.groundY,
+            this.input,
+            this.soundEngine,
+            this.particles,
+            (coinIdx, cx, cy) => this.handleCoinCollect(coinIdx, cx, cy),
+            () => this.handleDeath()
+        );
+        this.input.tap = false;
+
+        // ── Freeze / CRYO Frost HUD Overlay ─────────────────────────────
+        const freezeVignette = document.getElementById('freeze-vignette');
+        const freezeBadge = document.getElementById('freeze-hud-badge');
+        const isCryoLevel = this.activeLevel && this.activeLevel.tier === 'CRYO';
+        const isFrozen = this.player.frozen && this.player.freezeTimer > 0;
+        if (freezeVignette) {
+            if (isCryoLevel || isFrozen) {
+                freezeVignette.classList.remove('hidden');
+                freezeVignette.classList.toggle('cryo-ambient', isCryoLevel);
+                freezeVignette.classList.toggle('frozen-active', isFrozen);
+            } else {
+                freezeVignette.classList.add('hidden');
+                freezeVignette.classList.remove('cryo-ambient', 'frozen-active');
+            }
+        }
+        if (freezeBadge) {
+            if (isFrozen) freezeBadge.classList.remove('hidden');
+            else freezeBadge.classList.add('hidden');
+        }
+
+        // Emit passive frost particles when frozen and running
+        if (this.player.frozen && this.player.freezeTimer % 8 === 0) {
+            this.particles.emitFrostRing(
+                this.player.x + this.player.s / 2,
+                this.player.y + this.player.s / 2
+            );
+        }
+
+        // Dynamic In-Game Score & Combo (Screenshot 2)
+        const scoreEl = document.getElementById('hud-score-val');
+        if (scoreEl) scoreEl.innerText = Math.floor(this.player.x * 2.5);
+
+        const comboEl = document.getElementById('hud-combo-val');
+        if (comboEl) {
+            const comboCount = Math.min(32, Math.max(1, Math.floor(this.player.x / 350) + 1));
+            comboEl.innerText = `${comboCount}x`;
+        }
+
+        // Progress % Logic
+        const totalPx = this.activeLevel.length * BASE_TILE_SIZE;
+        let pct = Math.floor((this.player.x / totalPx) * 100);
+        pct = Math.max(0, Math.min(100, pct));
+
+        const progFill = document.getElementById('progress-fill');
+        if (progFill) progFill.style.width = `${pct}%`;
+
+        const progPct = document.getElementById('progress-pct');
+        if (progPct) progPct.innerText = `${pct}%`;
+
+        const timelinePlayer = document.getElementById('hud-timeline-player');
+        if (timelinePlayer) timelinePlayer.style.left = `${pct}%`;
+
+        if (!this.isPractice && typeof this.activeLevel.id === 'number') {
+            StorageManager.setBestScore(this.activeLevel.id, pct);
+        }
+
+        // Victory Trigger
+        if (pct >= 100) {
+            this.handleLevelComplete();
+        }
+    }
+
     loop(timestamp) {
-        const deltaMs = timestamp - this.lastTime || 16;
+        const deltaMs = this.lastTime === null ? 0 : Math.min(timestamp - this.lastTime, 100);
         this.lastTime = timestamp;
 
         // FPS calculation
@@ -734,93 +856,11 @@ export class CyberDashGame {
 
         // 2. PLAYING / PAUSED / VICTORY MODE
         else if (this.mode === 'PLAYING' || this.mode === 'PAUSED' || this.mode === 'EDITOR_PLAY' || this.mode === 'VICTORY') {
-            if (this.mode === 'PLAYING' || this.mode === 'EDITOR_PLAY') {
-                if (!this.player.dead) {
-                    this.camera.update(this.player.x, deltaMs);
-                    this.player.update(this.input, this.soundEngine);
-
-                    // Speed warp particles
-                    if (this.player.speedMult > 1.0) {
-                        this.particles.emitSpeedWarp(this.camera.x, this.player.y, this.player.speedMult, this.canvas.width, this.canvas.height);
-                    }
-
-                    // Physics Collision
-                    PhysicsEngine.check(
-                        this.player,
-                        this.activeLevel.data,
-                        this.groundY,
-                        this.input,
-                        this.soundEngine,
-                        this.particles,
-                        (coinIdx, cx, cy) => this.handleCoinCollect(coinIdx, cx, cy),
-                        () => this.handleDeath()
-                    );
-
-                    // ── Freeze / CRYO Frost HUD Overlay ─────────────────────────────
-                    const freezeVignette = document.getElementById('freeze-vignette');
-                    const freezeBadge = document.getElementById('freeze-hud-badge');
-                    const isCryoLevel = this.activeLevel && this.activeLevel.tier === 'CRYO';
-                    const isFrozen = this.player.frozen && this.player.freezeTimer > 0;
-                    if (freezeVignette) {
-                        if (isCryoLevel || isFrozen) {
-                            freezeVignette.classList.remove('hidden');
-                            freezeVignette.classList.toggle('cryo-ambient', isCryoLevel);
-                            freezeVignette.classList.toggle('frozen-active', isFrozen);
-                        } else {
-                            freezeVignette.classList.add('hidden');
-                            freezeVignette.classList.remove('cryo-ambient', 'frozen-active');
-                        }
-                    }
-                    if (freezeBadge) {
-                        if (isFrozen) freezeBadge.classList.remove('hidden');
-                        else freezeBadge.classList.add('hidden');
-                    }
-
-                    // Emit passive frost particles when frozen and running
-                    if (this.player.frozen && this.player.freezeTimer % 8 === 0) {
-                        this.particles.emitFrostRing(
-                            this.player.x + this.player.s / 2,
-                            this.player.y + this.player.s / 2
-                        );
-                    }
-
-                    // Dynamic In-Game Score & Combo (Screenshot 2)
-                    const scoreEl = document.getElementById('hud-score-val');
-                    if (scoreEl) scoreEl.innerText = Math.floor(this.player.x * 2.5);
-
-                    const comboEl = document.getElementById('hud-combo-val');
-                    if (comboEl) {
-                        const comboCount = Math.min(32, Math.max(1, Math.floor(this.player.x / 350) + 1));
-                        comboEl.innerText = `${comboCount}x`;
-                    }
-
-                    // Progress % Logic
-                    const totalPx = this.activeLevel.length * BASE_TILE_SIZE;
-                    let pct = Math.floor((this.player.x / totalPx) * 100);
-                    pct = Math.max(0, Math.min(100, pct));
-
-                    const progFill = document.getElementById('progress-fill');
-                    if (progFill) progFill.style.width = `${pct}%`;
-
-                    const progPct = document.getElementById('progress-pct');
-                    if (progPct) progPct.innerText = `${pct}%`;
-
-                    const timelinePlayer = document.getElementById('hud-timeline-player');
-                    if (timelinePlayer) timelinePlayer.style.left = `${pct}%`;
-
-                    if (!this.isPractice && typeof this.activeLevel.id === 'number') {
-                        StorageManager.setBestScore(this.activeLevel.id, pct);
-                    }
-
-                    // Victory Trigger
-                    if (pct >= 100) {
-                        this.handleLevelComplete();
-                    }
-                } else {
-                    // Update camera screen shake decay while player is exploding
-                    if (this.camera.shakeTime > 0) {
-                        this.camera.shakeTime -= deltaMs;
-                    }
+            if (this.isRunning()) {
+                this.stepBudget += deltaMs;
+                while (this.stepBudget >= STEP_MS && this.isRunning()) {
+                    this.stepBudget -= STEP_MS;
+                    this.updateRun(STEP_MS);
                 }
             }
 
@@ -838,7 +878,7 @@ export class CyberDashGame {
 
         // 3. MENU MODE BACKGROUND
         else if (this.mode === 'MENU') {
-            this.camera.x += 1.5;
+            this.camera.x += 1.5 * deltaMs / STEP_MS;
             const previewLevel = LEVELS[this.menu.selectedLevelIndex] || LEVELS[0];
             this.camera.drawBackground(this.ctx, previewLevel, this.soundEngine.visualPulse);
             this.soundEngine.visualPulse *= 0.9;

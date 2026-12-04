@@ -13,30 +13,7 @@
     <link rel="icon" type="image/png" sizes="512x512" href="docs/images/icon-512.png">
     <link rel="icon" type="image/png" sizes="192x192" href="docs/images/icon-192.png">
     <link rel="apple-touch-icon" href="docs/images/icon-512.png">
-    <!-- Tailwind CSS for rapid responsive utility layouts -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        obsidian: '#050508',
-                        panel: '#0a0a14',
-                        cyan: '#00f0ff',
-                        gold: '#ffd700',
-                        magenta: '#ff003c',
-                        bio: '#39ff14',
-                        purple: '#b026ff',
-                        orange: '#ff7700'
-                    },
-                    fontFamily: {
-                        mono: ['Courier New', 'Consolas', 'monospace'],
-                        sans: ['Segoe UI', 'system-ui', 'sans-serif']
-                    }
-                }
-            }
-        }
-    </script>
+    <link rel="stylesheet" href="css/tailwind.css">
     <link rel="stylesheet" href="css/styles.css">
 </head>
 <body class="w-screen h-screen bg-obsidian text-white overflow-hidden select-none safe-area-root">
@@ -59,7 +36,7 @@
         =================================================================== -->
         <div id="hud-layer" class="absolute inset-0 flex flex-col justify-between p-3 sm:p-4 md:p-6 pointer-events-none hidden z-10 hud-safe">
             <!-- Top HUD Row -->
-            <div class="w-full flex justify-between items-start pointer-events-auto">
+            <div class="w-full flex justify-between items-start gap-2">
                 <!-- Top-Left: Level Title & Tier Details -->
                 <div class="text-left">
                     <h2 id="hud-level-name" class="text-2xl md:text-3xl font-black italic uppercase tracking-wider text-cyan neon-text leading-tight">
@@ -71,7 +48,7 @@
                 </div>
 
                 <!-- Top-Right: Frosted Tier Badge + Score/Combo (Screenshot 2 layout) & Pause -->
-                <div class="flex items-start gap-3">
+                <div class="hud-actions flex items-start gap-2 sm:gap-3">
                     <div id="freeze-hud-badge" class="hud-freeze-badge hidden flex items-center gap-1.5 mt-1">
                         <svg class="w-3 h-3 text-[#a8eeff] animate-spin" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M4.93 19.07l14.14-14.14M9 3l3 3 3-3M9 21l3-3 3 3M3 9l3 3-3 3M21 9l-3 3 3 3"/></svg>
                         <span>FROZEN</span>
@@ -88,17 +65,17 @@
                         </div>
                     </div>
 
-                    <button id="btn-editor-return-hud" class="kinetic-glass btn-cyber px-4 py-2 rounded-lg text-xs font-bold font-mono text-gold border-gold/40 hover:text-white hidden">
+                    <button id="btn-editor-return-hud" class="kinetic-glass btn-cyber px-3 py-2 rounded-lg text-xs font-bold font-mono text-gold border-gold/40 hover:text-white tap-target hidden">
                         RETURN TO LAB
                     </button>
-                    <button id="btn-in-game-pause" class="kinetic-glass btn-cyber px-4 py-2.5 rounded-xl text-xs font-bold font-mono text-cyan hover:text-white transition-colors">
-                        <svg class="w-4 h-4 inline-block mr-1" viewBox="0 0 24 24" fill="currentColor"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg> PAUSE
+                    <button id="btn-in-game-pause" class="kinetic-glass btn-cyber px-4 py-2.5 rounded-xl text-xs font-bold font-mono text-cyan hover:text-white transition-colors tap-target" aria-label="Pause">
+                        <svg class="w-4 h-4 inline-block mr-1" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg><span class="pause-label">PAUSE</span>
                     </button>
                 </div>
             </div>
 
             <!-- Bottom HUD Row: Hearts, Energy Progress & Timeline Icons (Matching Screenshot 2) -->
-            <div class="w-full flex items-center justify-between gap-4 pointer-events-auto pb-1">
+            <div class="w-full flex items-center justify-between gap-4 pb-1">
                 <!-- 3 Cyan Cyber Hearts (2 filled + 1 outline, Screenshot 2) -->
                 <div id="hud-hearts" class="flex items-center gap-1.5 text-cyan">
                     <svg class="hud-heart filled w-5 h-5 drop-shadow-[0_0_8px_#00f0ff]" viewBox="0 0 24 24"><defs><linearGradient id="heartGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#a8eeff"/><stop offset="100%" stop-color="#00f0ff"/></linearGradient></defs><path fill="url(#heartGrad)" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
@@ -149,7 +126,7 @@
         <!-- ===================================================================
              MAIN MENU & NAVIGATION LAYER
         =================================================================== -->
-        <div id="menu-layer" class="absolute inset-0 flex flex-col items-center justify-between p-3 sm:p-6 md:p-10 bg-obsidian/55 backdrop-blur-[2px] z-20 transition-opacity duration-300 sector-matrix-bg menu-safe">
+        <div id="menu-layer" class="absolute inset-0 flex flex-col items-center gap-2 bg-obsidian/55 backdrop-blur-[2px] z-20 transition-opacity duration-300 sector-matrix-bg menu-safe">
             <!-- Top App Bar (Android / Cyberpunk HUD) -->
             <div class="w-full flex flex-wrap justify-between items-center gap-2 px-3 md:px-8 py-2.5 md:py-3 kinetic-glass border-b border-cyan/20 z-10 menu-topbar">
                 <div class="flex items-center gap-3">
@@ -159,7 +136,6 @@
                 </div>
                 <div class="flex flex-wrap items-center justify-end gap-2 md:gap-4 text-sm font-mono font-bold menu-currency-row">
                     <button id="btn-daily-faucet" class="btn-cyber px-2.5 py-1.5 rounded-lg text-[11px] font-mono font-black text-gold border-gold/40 hover:border-gold flex items-center gap-1 tap-target">
-                        <svg class="cd-icon w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="10" width="18" height="11" rx="1.5" fill="#ffd700"/><rect x="11" y="10" width="2" height="11" fill="#050508"/><path d="M3 10h18v-2.5A1.5 1.5 0 0 0 19.5 6H4.5A1.5 1.5 0 0 0 3 7.5V10z" fill="#00f0ff"/></svg>
                         <span id="faucet-label">FREE CLAIM</span>
                     </button>
                     <!-- In-Game Currency -->
@@ -171,7 +147,7 @@
                         <svg class="cd-icon w-4 h-4" viewBox="0 0 24 24" fill="none" aria-hidden="true"><polygon points="12 2 22 12 12 22 2 12" fill="#00f0ff" stroke="#a8eeff" stroke-width="1.2"/><circle cx="12" cy="12" r="2" fill="#ffd700"/></svg>
                         <span id="header-orbs-count">25</span>
                     </div>
-                    <button id="btn-oauth-profile" class="btn-cyber px-3 py-1 rounded-lg text-xs font-mono font-bold flex items-center gap-2 border-cyan/40 hover:border-cyan">
+                    <button id="btn-oauth-profile" class="btn-cyber px-3 py-1 rounded-lg text-xs font-mono font-bold flex items-center gap-2 border-cyan/40 hover:border-cyan tap-target">
                         <div id="header-oauth-badge" class="w-2 h-2 rounded-full bg-gray-600"></div>
                         <span id="header-oauth-name">GUEST PILOT</span>
                     </button>
@@ -180,16 +156,13 @@
             </div>
 
             <!-- Main Title & Cyber Navigation Bar -->
-            <div class="text-center my-auto flex flex-col items-center w-full max-w-5xl">
-                <h1 class="text-4xl md:text-7xl font-black italic tracking-tighter text-transparent bg-clip-text bg-gradient-to-br from-cyan via-white to-bio neon-text mt-2">
+            <div id="menu-content" class="menu-content text-center flex flex-col items-center w-full max-w-5xl">
+                <h1 class="menu-title text-4xl md:text-6xl font-black italic tracking-tighter text-transparent bg-clip-text bg-gradient-to-br from-cyan via-white to-bio neon-text my-2">
                     CYBER DASH
                 </h1>
-                <h2 class="text-xs font-mono tracking-[0.3em] text-gold neon-text-gold mb-5">
-                    CYBER CORE PROTOCOL // ANDROID APP SUITE
-                </h2>
 
                 <!-- Navigation Tabs (App Navigation Bar) -->
-                <div class="nav-tabs-scroll flex flex-nowrap md:flex-wrap justify-start md:justify-center gap-1.5 md:gap-3 kinetic-glass rounded-2xl p-1.5 mb-4 md:mb-5 border-cyan/30 w-full max-w-full overflow-x-auto">
+                <div class="nav-tabs-scroll flex flex-nowrap gap-1.5 md:gap-3 kinetic-glass rounded-2xl p-1.5 mb-3 border-cyan/30 w-full max-w-full overflow-x-auto">
                     <button class="nav-tab active flex items-center gap-1.5" data-tab="levels">
                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
                         <span>SECTORS</span>
@@ -225,16 +198,16 @@
                 ======================================================= -->
                 <div id="panel-levels" class="menu-view-panel w-full max-w-6xl flex flex-col items-center">
                     <!-- Title: SECTOR MATRIX (16 TRACKS) -->
-                    <h2 class="text-2xl md:text-3xl font-black italic tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-cyan via-white to-cyan neon-text text-center uppercase mb-3">
-                        SECTOR MATRIX (16 TRACKS)
+                    <h2 class="sector-heading text-2xl md:text-3xl font-black italic tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-cyan via-white to-cyan neon-text text-center uppercase mb-3">
+                        SECTOR MATRIX
                     </h2>
 
                     <!-- Filter Pills Bar (Centered) with Controller Hint on Right -->
-                    <div class="w-full flex flex-wrap items-center justify-between gap-2 mb-3.5 px-1">
-                        <div class="flex flex-wrap items-center gap-2 mx-auto md:mx-0">
+                    <div class="sector-filters w-full flex items-center justify-between gap-2 mb-3 px-1">
+                        <div class="flex items-center gap-2">
                             <button class="lvl-filter-btn px-4 py-1.5 rounded-full text-xs font-mono font-black border border-cyan/50 text-cyan bg-cyan/20 active flex items-center gap-1.5 shadow-[0_0_12px_rgba(0,240,255,0.3)]" data-filter="ALL">
                                 <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2l2.4 7.4h7.6l-6.1 4.5 2.3 7.1-6.2-4.5-6.2 4.5 2.3-7.1-6.1-4.5h7.6z"/></svg>
-                                <span>ALL (16)</span>
+                                <span>ALL</span>
                             </button>
                             <button class="lvl-filter-btn px-4 py-1.5 rounded-full text-xs font-mono font-black border border-[#39ff14]/40 text-[#39ff14] bg-[#39ff14]/10 flex items-center gap-1.5" data-filter="EASY">
                                 <svg class="w-3.5 h-3.5 text-[#39ff14]" fill="currentColor" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
@@ -254,16 +227,7 @@
                             </button>
                         </div>
 
-                        <!-- Right Controller Hint & Modifiers -->
-                        <div class="flex items-center gap-2">
-                            <button id="btn-toggle-modifiers" class="px-3 py-1 rounded-full text-[11px] font-mono font-bold border border-cyan/40 text-cyan bg-panel hover:bg-cyan/20 transition-all flex items-center gap-1">
-                                <span>MODS</span>
-                            </button>
-                            <div class="hidden sm:flex items-center gap-1 text-[10px] font-mono text-gray-400">
-                                <span class="px-1.5 py-0.5 rounded border border-gray-700 bg-black/40 font-bold text-gray-300">LB / RB</span>
-                                <span class="font-bold">FILTERS</span>
-                            </div>
-                        </div>
+                        <button id="btn-toggle-modifiers" class="px-3 py-1 rounded-full text-[11px] font-mono font-bold border border-cyan/40 text-cyan bg-panel hover:bg-cyan/20 transition-all" aria-controls="tier-config-drawer" aria-expanded="false">MODS</button>
                     </div>
 
                     <!-- Configurable Tier Modifiers Drawer -->
@@ -300,25 +264,8 @@
                     </div>
 
                     <!-- Sector Cards 4x4 Matrix Grid (Matching Screenshot 1) -->
-                    <div id="level-select-grid" class="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-2 md:gap-3 w-full my-auto max-h-[52vh] sm:max-h-[58vh] overflow-y-auto overflow-x-hidden pr-1"></div>
+                    <div id="level-select-grid" class="grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-3 w-full"></div>
 
-                    <!-- Controller Footer Bar (Matching Screenshot 1) -->
-                    <div class="w-full flex justify-between items-center px-4 py-2 border-t border-white/10 text-xs font-mono text-gray-400 mt-3">
-                        <div class="flex items-center gap-1.5">
-                            <span class="px-1.5 py-0.5 rounded border border-gray-700 bg-black/40 text-[9px] font-bold text-gray-300">LB / RB</span>
-                            <span>FILTERS</span>
-                        </div>
-                        <div class="flex items-center gap-4">
-                            <div class="flex items-center gap-1.5">
-                                <span class="w-4 h-4 rounded-full bg-bio text-black flex items-center justify-center font-black text-[9px]">A</span>
-                                <span>SELECT</span>
-                            </div>
-                            <div class="flex items-center gap-1.5">
-                                <span class="w-4 h-4 rounded-full bg-magenta text-white flex items-center justify-center font-black text-[9px]">B</span>
-                                <span>BACK</span>
-                            </div>
-                        </div>
-                    </div>
                 </div>
 
                 <!-- =======================================================
@@ -541,11 +488,13 @@
                 </div>
             </div>
 
-            <!-- Footer / Credits -->
-            <div class="text-center text-[10px] font-mono text-gray-500 tracking-widest flex items-center justify-center gap-2">
-                <span>CYBER DASH</span>
-                <span class="text-cyan font-bold">v2.0.4</span>
-                <span>// CRYO RELEASE // HIGH FREQUENCY PLATFORMER // PRESS [SPACE] OR [TAP]</span>
+            <div id="sector-actions" class="kinetic-glass flex items-center gap-2 sm:gap-3 w-full max-w-5xl px-2 sm:px-4 py-2 rounded-2xl border-cyan/40">
+                <span id="lvl-name-label" class="min-w-0 flex-1 truncate font-mono font-bold text-cyan text-xs sm:text-sm" aria-live="polite"></span>
+                <button id="btn-hub-practice" class="btn-cyber tap-target px-3 sm:px-5 rounded-xl text-xs">PRACTICE</button>
+                <button id="btn-hub-play" class="btn-cyber btn-sector-play tap-target px-4 sm:px-7 rounded-xl text-xs">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+                    PLAY
+                </button>
             </div>
         </div>
 
@@ -611,7 +560,7 @@
                     <button id="btn-pause-exit" class="btn-cyber btn-danger py-3.5 px-6 rounded-2xl text-sm font-black flex items-center justify-between shadow-[0_0_20px_rgba(255,0,60,0.25)]">
                         <div class="flex items-center gap-3">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
-                            <span>RETURN TO SECTOR MATRIX</span>
+                            <span id="pause-exit-label">RETURN TO SECTOR MATRIX</span>
                         </div>
                         <span class="px-2 py-0.5 rounded border border-magenta/40 bg-black/40 text-[10px] font-mono font-normal text-gray-300">HUB</span>
                     </button>
@@ -740,6 +689,7 @@
                 <div class="flex items-center gap-2">
                     <button id="btn-tool-place" class="btn-cyber px-3 py-1.5 rounded text-xs font-bold selected">PLACE TOOL</button>
                     <button id="btn-tool-erase" class="btn-cyber btn-danger px-3 py-1.5 rounded text-xs font-bold">ERASE TOOL</button>
+                    <button id="btn-tool-pan" class="btn-cyber px-3 py-1.5 rounded text-xs font-bold" aria-label="Pan level by dragging">PAN</button>
                     <button id="btn-editor-test" class="btn-cyber btn-gold px-4 py-1.5 rounded text-xs font-bold"><svg class="w-3.5 h-3.5 inline-block" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l12-7L8 5z"/></svg> TEST RUN</button>
                     <button id="btn-editor-save" class="btn-cyber btn-bio px-3 py-1.5 rounded text-xs font-bold flex items-center gap-1">
                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
@@ -752,7 +702,7 @@
 
             <!-- Bottom Object Palette -->
             <div class="kinetic-glass p-3 rounded-2xl pointer-events-auto border-cyan/40 max-w-5xl mx-auto w-full">
-                <span class="text-[10px] font-mono text-cyan block mb-2 font-bold uppercase tracking-wider">OBJECT MATRIX PALETTE (CLICK GRID TO PLACE // RIGHT-CLICK TO ERASE)</span>
+                <span class="text-[10px] font-mono text-cyan block mb-2 font-bold uppercase tracking-wider">OBJECT PALETTE</span>
                 <div id="editor-palette-grid" class="flex flex-wrap gap-2 max-h-32 overflow-y-auto pr-1"></div>
             </div>
         </div>
