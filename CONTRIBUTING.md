@@ -1,62 +1,44 @@
-# 🤝 Contributing to CYBER DASH
+# Contributing to CYBER DASH
 
-Thank you for your interest in contributing to **CYBER DASH**! We welcome community contributions including new level sectors, bug fixes, visual improvements, and custom game mechanics.
+[![Start developing](https://img.shields.io/badge/START-DEVELOPING-007D92?style=for-the-badge&logo=github)](#local-setup)
+[![Report a bug](https://img.shields.io/badge/REPORT-BUG-B42A52?style=for-the-badge&logo=github)](https://github.com/Pierreg99/Cyberdash-Rhythm-Platformer-GAME/issues/new)
 
----
+[Home](README.md) · [Architecture](docs/ARCHITECTURE.md) · [Level guide](docs/LEVEL_DESIGN_GUIDE.md)
 
-## 🛠️ Development Setup
+## Local setup
 
-CYBER DASH is designed with **zero build dependencies** for instant local play.
+Fork the project, clone your fork (or the upstream repository for local experimentation), and run the Node static server. Node.js 20 matches the deployment workflow.
 
-1. **Fork and Clone**:
-   ```bash
-   git clone https://github.com/Pierreg99/cyberdash.git
-   cd cyberdash
-   ```
-2. **Run Locally**:
-   Simply open `index.html` in any modern web browser, or run the local Node static server:
-   ```bash
-   npm start
-   ```
-3. **Run Production Build**:
-   ```bash
-   node build.js
-   ```
+```bash
+git clone https://github.com/Pierreg99/Cyberdash-Rhythm-Platformer-GAME.git
+cd Cyberdash-Rhythm-Platformer-GAME
+npm start
+```
 
----
+Open http://localhost:8080. No npm dependencies need installation; the browser loads Tailwind from a CDN. Use HTTP for ES module loading.
 
-## 🎨 Level Design Submissions
+## Level design
 
-Want to add an official level to the game?
-1. Open the in-game **Custom Level Editor** in `index.html`.
-2. Build and playtest your track. Ensure:
-   - Jumps are rhythmically aligned with the target BPM.
-   - 3 Cyber Coins or Ice Crystals are strategically placed.
-   - The difficulty matches the intended tier (EASY, HARD, OMEGA, or CRYO).
-3. Export your track data JSON.
-4. Add your track to `LEVELS` in `js/levels/level-data.js` and submit a Pull Request!
+1. Open the custom level editor, build a sector and test it.
+2. Align jumps with the intended rhythm and place three coins or crystals for official-track submissions.
+3. Export JSON and consult the [level design guide](docs/LEVEL_DESIGN_GUIDE.md).
+4. For proposed official tracks, update the level registry and submit a PR.
 
----
+## Pull requests
 
-## 📋 Pull Request Workflow
+Use a descriptive branch and a focused change. Follow the existing ES module boundaries, keep npm dependencies minimal and implement new objects consistently in physics and rendering. Open a PR targeting master with a description, reproduction or test steps, and screenshots for visible changes. Preserve MIT licensing.
 
-1. Create a descriptive feature branch:
-   ```bash
-   git checkout -b feature/new-level-frostbite
-   ```
-2. Make your edits cleanly with standard ES Module syntax.
-3. Test your changes locally across Chrome and Firefox.
-4. Commit your changes:
-   ```bash
-   git commit -m "feat: add Level 17 Frostbite to CRYO tier"
-   ```
-5. Push and open a Pull Request against `master`.
+## Validation checklist
 
----
+- [ ] Run `npm run build` and inspect the resulting dist directory.
+- [ ] Start the browser edition; test level selection, controls, pause and retry.
+- [ ] For relevant changes, verify practice checkpoints, editor import/export and CRYO mechanics.
+- [ ] Check Chrome and Firefox, plus a touch viewport if UI/input changed.
+- [ ] For audio changes, verify activation and playback after a user gesture.
+- [ ] Update documentation and distinguish observed results from expectations.
 
-## 📜 Code of Conduct & Standards
+The current `npm test` script only prints a message; it does not validate game behavior. Manual browser tests are still required. For Android changes, document APK signing, install and launch results separately.
 
-- Keep dependencies at **zero external packages** for runtime game play.
-- Use vanilla ES Modules with clear module boundaries.
-- Ensure all new object types are supported in both `PhysicsEngine.check` and `drawLevelMap`.
-- Adhere to the MIT License.
+## Issue reports
+
+Include the version, browser/device, reproduction steps, expected behavior, actual behavior, and relevant screenshots or console messages. Do not include private data or secrets.
