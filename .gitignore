@@ -25,3 +25,8 @@ token.json
 scratch/
 *.tmp
 _cmp/
+
+# Android build output and local SDK settings
+android/.gradle/
+android/**/build/
+android/local.properties

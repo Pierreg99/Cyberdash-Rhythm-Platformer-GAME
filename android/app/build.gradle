@@ -1,0 +1,43 @@
+plugins {
+    id 'com.android.application' version '8.13.2'
+}
+
+def gameRoot = layout.projectDirectory.dir('../..')
+def gameAssets = layout.buildDirectory.dir('generated/gameAssets')
+
+android {
+    namespace 'com.pierreg99.cyberdash'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'com.pierreg99.cyberdash'
+        minSdk 26
+        targetSdk 36
+        versionCode 1
+        versionName providers.fileContents(gameRoot.file('VERSION')).asText.get().trim()
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    sourceSets.main.assets.srcDir(gameAssets)
+}
+
+def bundleGameAssets = tasks.register('bundleGameAssets', Sync) {
+    from(gameRoot) {
+        include 'index.html', 'css/**', 'js/**', 'LICENSE'
+        include 'docs/images/icon-192.png', 'docs/images/icon-512.png', 'docs/images/banner.jpg'
+    }
+    into gameAssets
+}
+
+tasks.named('preBuild') {
+    dependsOn bundleGameAssets
+}
+
+dependencies {
+    implementation 'androidx.activity:activity:1.10.1'
+    implementation 'androidx.webkit:webkit:1.14.0'
+}

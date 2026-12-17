@@ -61,6 +61,8 @@ export class MenuManager {
             targetPanel.classList.remove('hidden');
         }
 
+        document.getElementById('sector-actions').classList.toggle('hidden', tabName !== 'levels');
+        document.getElementById('menu-content').scrollTop = 0;
         this.updateCurrencyUI();
 
         if (tabName === 'levels') this.updateLevelSelectUI();
@@ -87,7 +89,7 @@ export class MenuManager {
             btn.addEventListener('click', () => {
                 this.activeFilter = btn.dataset.filter || 'ALL';
                 filterBtns.forEach(b => b.classList.toggle('active', b.dataset.filter === this.activeFilter));
-                this.renderLevelCardsGrid();
+                this.updateLevelSelectUI();
             });
         });
     }
@@ -98,7 +100,9 @@ export class MenuManager {
         if (toggleBtn && drawer) {
             toggleBtn.addEventListener('click', () => {
                 drawer.classList.toggle('hidden');
-                toggleBtn.classList.toggle('active', !drawer.classList.contains('hidden'));
+                const isOpen = !drawer.classList.contains('hidden');
+                toggleBtn.classList.toggle('active', isOpen);
+                toggleBtn.setAttribute('aria-expanded', String(isOpen));
             });
         }
 
@@ -155,130 +159,38 @@ export class MenuManager {
     }
 
     updateLevelSelectUI() {
-        const totalOfficial = LEVELS.length;
-        const customLevels = StorageManager.getCustomLevels();
-        const allLevels = [...LEVELS, ...customLevels];
-
-        if (this.selectedLevelIndex >= allLevels.length) {
-            this.selectedLevelIndex = 0;
-        }
-
-        const lvl = allLevels[this.selectedLevelIndex];
-        if (!lvl) return;
-
-        const bestPct = StorageManager.getBestScore(lvl.id);
-        const coins = StorageManager.getCoins(lvl.id);
-        const starsTotal = StorageManager.getTotalStarsEarned(LEVELS);
-        const coinsTotal = StorageManager.getTotalCoinsCollected();
-
-        // Update Header Stats
-        const starCounter = document.getElementById('hub-stars-count');
-        if (starCounter) starCounter.innerText = starsTotal;
-        const coinCounter = document.getElementById('hub-coins-count');
-        if (coinCounter) coinCounter.innerText = `${coinsTotal}/36`;
-
-        // Update Featured Level Info Card
-        const idLabel = document.getElementById('lvl-id-label');
-        if (idLabel) {
-            idLabel.innerText = typeof lvl.id === 'number' 
-                ? `TARGET ${lvl.id < 10 ? '0' + lvl.id : lvl.id} // ${lvl.tier || 'SECTOR'} TIER` 
-                : 'CUSTOM SECTOR';
-        }
-
-        const nameLabel = document.getElementById('lvl-name-label');
-        if (nameLabel) {
-            nameLabel.innerText = lvl.name;
-            nameLabel.style.color = lvl.color || '#00f0ff';
-            nameLabel.style.textShadow = `0 0 20px ${lvl.color || '#00f0ff'}88`;
-        }
-
-        const subtitleLabel = document.getElementById('lvl-subtitle-label');
-        if (subtitleLabel) subtitleLabel.innerText = lvl.subtitle || lvl.desc || '';
-
-        const diffBadge = document.getElementById('lvl-diff-badge');
-        if (diffBadge) {
-            diffBadge.innerHTML = `${lvl.diff} (${lvl.stars || 1}${icon('star', { size: 12, className: 'text-gold inline-block ml-0.5' })})`;
-            diffBadge.className = `inline-block mt-1.5 px-3.5 py-1 rounded-full text-xs font-black tracking-widest border ${
-                lvl.diff === 'EASY'
-                    ? 'bg-bio/10 text-bio border-bio/40 shadow-[0_0_10px_rgba(57,255,20,0.2)]'
-                    : lvl.diff === 'NORMAL'
-                    ? 'bg-cyan/10 text-cyan border-cyan/40 shadow-[0_0_10px_rgba(0,240,255,0.2)]'
-                    : lvl.diff === 'HARD'
-                    ? 'bg-purple/10 text-purple border-purple/40 shadow-[0_0_10px_rgba(176,38,255,0.2)]'
-                    : lvl.diff === 'HARDER'
-                    ? 'bg-orange/10 text-orange border-orange/40 shadow-[0_0_10px_rgba(255,119,0,0.2)]'
-                    : lvl.diff === 'INSANE'
-                    ? 'bg-gold/10 text-gold border-gold/40 shadow-[0_0_10px_rgba(255,215,0,0.2)]'
-                    : 'bg-magenta/10 text-magenta border-magenta/40 shadow-[0_0_10px_rgba(255,0,60,0.2)]'
-            }`;
-        }
-
-        // Progress Bar
-        const bestBar = document.getElementById('lvl-best-bar');
-        if (bestBar) {
-            bestBar.style.width = `${bestPct}%`;
-            bestBar.style.backgroundColor = lvl.color || '#00f0ff';
-        }
-        const bestTxt = document.getElementById('lvl-best-txt');
-        if (bestTxt) bestTxt.innerText = `${bestPct}%`;
-
-        // 3-Coin Icons with crisp SVG vectors
-        const coinContainer = document.getElementById('lvl-coins-container');
-        if (coinContainer) {
-            coinContainer.innerHTML = '';
-            const isCryoLvl = lvl.tier === 'CRYO';
-            for (let i = 0; i < 3; i++) {
-                const hasCoin = coins[i];
-                const coinEl = document.createElement('span');
-                coinEl.className = 'inline-flex items-center';
-                if (isCryoLvl) {
-                    coinEl.innerHTML = hasCoin
-                        ? `<svg class="w-4 h-4 text-[#a8eeff] drop-shadow-[0_0_8px_#00d4ff]" fill="currentColor" stroke="#a8eeff" stroke-width="1" viewBox="0 0 24 24"><polygon points="12 2 20.66 7 20.66 17 12 22 3.34 17 3.34 7"/></svg>`
-                        : `<svg class="w-4 h-4 text-gray-700 opacity-30" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><polygon points="12 2 20.66 7 20.66 17 12 22 3.34 17 3.34 7"/></svg>`;
-                } else {
-                    coinEl.innerHTML = hasCoin
-                        ? `<svg class="w-4 h-4 text-gold drop-shadow-[0_0_8px_#ffd700]" fill="currentColor" viewBox="0 0 24 24"><polygon points="12 2 22 12 12 22 2 12"/></svg>`
-                        : `<svg class="w-4 h-4 text-gray-700 opacity-30" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><polygon points="12 2 22 12 12 22 2 12"/></svg>`;
-                }
-                coinContainer.appendChild(coinEl);
-            }
-        }
-
-        // Re-render Level Grid
-        this.renderLevelCardsGrid();
-    }
-
-    renderLevelCardsGrid() {
         const gridContainer = document.getElementById('level-select-grid');
-        if (!gridContainer) return;
-
-        const customLevels = StorageManager.getCustomLevels();
-        const allLevels = [...LEVELS, ...customLevels];
-        gridContainer.innerHTML = '';
-
+        const focusedIndex = gridContainer.contains(document.activeElement)
+            ? document.activeElement.dataset.levelIndex
+            : undefined;
+        const allLevels = [...LEVELS, ...StorageManager.getCustomLevels()];
         const filter = this.activeFilter || 'ALL';
-        const filtered = allLevels.filter(lvl => {
+        const filtered = allLevels.map((lvl, index) => ({ lvl, index })).filter(({ lvl }) => {
             if (filter === 'ALL') return true;
             if (filter === 'CUSTOM') return typeof lvl.id !== 'number';
-            if (filter === 'EASY') return lvl.tier === 'EASY';
-            if (filter === 'HARD') return lvl.tier === 'HARD';
-            if (filter === 'OMEGA') return lvl.tier === 'OMEGA';
-            if (filter === 'CRYO') return lvl.tier === 'CRYO';
+            if (['EASY', 'HARD', 'OMEGA', 'CRYO'].includes(filter)) return lvl.tier === filter;
             return lvl.diff === filter;
         });
+
+        if (!filtered.some(({ index }) => index === this.selectedLevelIndex)) {
+            this.selectedLevelIndex = filtered[0]?.index ?? 0;
+        }
+        const selected = filtered.length ? allLevels[this.selectedLevelIndex] : null;
+        document.getElementById('lvl-name-label').textContent = selected?.name ?? '';
+        document.getElementById('btn-hub-play').disabled = !selected;
+        document.getElementById('btn-hub-practice').disabled = !selected;
+        gridContainer.replaceChildren();
 
         if (filtered.length === 0) {
             gridContainer.innerHTML = `<div class="col-span-full text-center text-gray-500 font-mono py-8 text-xs">NO SECTORS FOUND IN THE SELECTED TIER.</div>`;
             return;
         }
 
-        filtered.forEach(lvl => {
-            const originalIndex = allLevels.findIndex(l => l.id === lvl.id);
+        filtered.forEach(({ lvl, index: originalIndex }) => {
             const isSelected = originalIndex === this.selectedLevelIndex;
             const bestPct = StorageManager.getBestScore(lvl.id);
             const isCompleted = bestPct >= 100;
             const isCryo = lvl.tier === 'CRYO';
-            const tierLower = (lvl.tier || 'easy').toLowerCase();
 
             // Tier-specific icons & styles matching Image 1
             const tierConfig = {
@@ -313,7 +225,8 @@ export class MenuManager {
                     barColor: '#ffd700'
                 }
             };
-            const tc = tierConfig[lvl.tier] || tierConfig.EASY;
+            const tier = lvl.tier || 'CUSTOM';
+            const tc = tierConfig[tier] || tierConfig.CUSTOM;
 
             // Completion stars (Screenshot 1): 5/5 gold when cleared, else dim empties / progress
             const starsMax = 5;
@@ -325,7 +238,10 @@ export class MenuManager {
                     : `<svg class="w-3 h-3 inline text-gray-700 opacity-40" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`;
             }
 
-            const card = document.createElement('div');
+            const card = document.createElement('button');
+            card.type = 'button';
+            card.dataset.levelIndex = originalIndex;
+            card.setAttribute('aria-pressed', String(isSelected));
             card.className = `matrix-card ${tc.cardClass} ${isCryo ? 'cryo-card-shimmer' : ''} ${isSelected ? 'card-selected' : ''}`;
 
             // Per-tier track numbers (Screenshot 1 CRYO/EASY rows use 01-04)
@@ -333,27 +249,15 @@ export class MenuManager {
             const perTierIdx = Math.max(1, tierPeers.findIndex(l => l.id === lvl.id) + 1);
             const lvlIdFormatted = String(perTierIdx).padStart(2, '0');
 
-            // Selected action row with PLAY pill button
-            const actionRow = isSelected
-                ? `<div class="flex items-center justify-between mt-1 mb-0.5">
-                    <span class="text-[9px] font-mono text-cyan uppercase font-bold tracking-wider">${lvl.subtitle || 'CONQUER THE CORE'}</span>
-                    <button class="btn-cyber px-3 py-1 rounded-full text-[10px] font-black bg-cyan text-black shadow-[0_0_12px_#00f0ff] hover:bg-white btn-card-play" data-idx="${originalIndex}">
-                        PLAY
-                    </button>
-                   </div>`
-                : '';
-
             card.innerHTML = `
                 <div>
                     <!-- Top Title -->
-                    <div class="text-[11px] md:text-xs font-mono font-bold tracking-wider text-gray-200 truncate uppercase">
-                        LEVEL ${lvlIdFormatted} | ${lvl.name}
-                    </div>
+                    <div class="sector-card-name text-[11px] md:text-xs font-mono font-bold tracking-wider text-gray-200 truncate uppercase"></div>
 
                     <!-- Middle Tier Pill & Star Rating -->
                     <div class="flex items-center justify-between my-1">
                         <span class="px-2 py-0.5 rounded-full text-[9px] font-mono font-black border flex items-center gap-1 ${tc.pillCls}">
-                            ${tc.iconSvg} ${lvl.tier}
+                            ${tc.iconSvg} <span class="sector-card-tier"></span>
                         </span>
                         <div class="flex items-center gap-1">
                             <div class="flex items-center gap-0.5">${starStr}</div>
@@ -361,7 +265,6 @@ export class MenuManager {
                         </div>
                     </div>
 
-                    ${actionRow}
                 </div>
 
                 <!-- Bottom Neon Progress Bar -->
@@ -373,26 +276,20 @@ export class MenuManager {
                 </div>
             `;
 
-            card.onclick = (e) => {
-                if (e.target.closest('.btn-card-play')) return;
+            card.querySelector('.sector-card-name').textContent = `LEVEL ${lvlIdFormatted} | ${lvl.name}`;
+            card.querySelector('.sector-card-tier').textContent = tier;
+            card.onclick = () => {
                 this.selectedLevelIndex = originalIndex;
                 this.updateLevelSelectUI();
                 this.game.soundEngine.playSFX('jump');
             };
-
-            const playBtn = card.querySelector('.btn-card-play');
-            if (playBtn) {
-                playBtn.onclick = (e) => {
-                    e.stopPropagation();
-                    this.selectedLevelIndex = originalIndex;
-                    this.game.startLevel(lvl, false);
-                };
-            }
-
             gridContainer.appendChild(card);
         });
-    }
 
+        if (focusedIndex !== undefined) {
+            gridContainer.querySelector(`[data-level-index="${focusedIndex}"]`)?.focus({ preventScroll: true });
+        }
+    }
 
     // ------------------------------------------------------------------
     // CURRENCY & DAILY FAUCET
@@ -1334,7 +1231,7 @@ export class MenuManager {
         try {
             this.game.soundEngine.playSFX('menu_switch');
         } catch (err) {}
-        this.renderLevelCardsGrid();
+        this.updateLevelSelectUI();
     }
 
     spawnButtonSparks(x, y, btn) {
