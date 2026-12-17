@@ -30,3 +30,7 @@ _cmp/
 android/.gradle/
 android/**/build/
 android/local.properties
+
+# Desktop packaging output
+build/
+release/

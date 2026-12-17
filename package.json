@@ -1,6 +1,6 @@
 {
   "name": "cyber-dash",
-  "version": "2.0.4",
+  "version": "2.1.0",
   "description": "Cyber Dash — High-Octane Cyberpunk Rhythm Platformer with CRYO Ice Tier and 16 Sectors",
   "type": "module",
   "main": "server.js",
@@ -9,7 +9,12 @@
     "dev": "node server.js",
     "build": "node build.js",
     "build:styles": "tailwindcss -i tailwind.input.css -o css/tailwind.css --minify",
-    "test": "node --eval \"console.log('All modules valid!')\""
+    "test": "node --eval \"console.log('All modules valid!')\"",
+    "desktop:stage": "node scripts/stage-desktop.mjs",
+    "desktop:dev": "npm run desktop:stage && electron build/desktop",
+    "desktop:linux": "npm run desktop:stage && electron-builder --linux",
+    "desktop:windows": "npm run desktop:stage && electron-builder --win",
+    "android:debug": "cd android && ./gradlew :app:assembleDebug"
   },
   "repository": {
     "type": "git",
@@ -28,6 +33,8 @@
   "author": "Pierreg99",
   "license": "MIT",
   "devDependencies": {
+    "electron": "^44.5.0",
+    "electron-builder": "^26.15.3",
     "tailwindcss": "3.4.17"
   }
 }

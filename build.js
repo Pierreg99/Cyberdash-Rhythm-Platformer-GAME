@@ -89,7 +89,7 @@ function build() {
 
     const distPackage = {
         name: 'cyber-dash-dist',
-        version: '2.0.4',
+        version: '2.1.0',
         private: true,
         type: 'module',
         scripts: {

@@ -1,0 +1,42 @@
+appId: com.pierreg99.cyberdash
+productName: Cyber Dash
+copyright: Copyright © 2026 Pierreg99
+directories:
+  app: build/desktop
+  output: release
+files:
+  - "**/*"
+asar: true
+npmRebuild: false
+artifactName: Cyber-Dash-${version}-${os}-${arch}.${ext}
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+    - target: portable
+      arch: [x64]
+  icon: docs/images/icon-512.png
+nsis:
+  artifactName: Cyber-Dash-${version}-windows-${arch}-setup.${ext}
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  shortcutName: Cyber Dash
+portable:
+  artifactName: Cyber-Dash-${version}-windows-${arch}-portable.${ext}
+linux:
+  target:
+    - target: AppImage
+      arch: [x64]
+    - target: deb
+      arch: [x64]
+  category: Game
+  maintainer: Pierreg99 <123119575+Pierreg99@users.noreply.github.com>
+  synopsis: Cyberpunk rhythm platformer with 16 sectors
+  icon: docs/images/icon-512.png
+  executableName: cyber-dash
+appImage:
+  artifactName: Cyber-Dash-${version}-linux-x86_64.${ext}
+deb:
+  artifactName: Cyber-Dash-${version}-linux-amd64.${ext}
+publish: null

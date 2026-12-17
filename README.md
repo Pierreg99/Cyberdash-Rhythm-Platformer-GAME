@@ -104,6 +104,27 @@ Open [http://localhost:8080](http://localhost:8080) in a modern browser. Choose 
 | Return to hub (while paused) | H or B | Pause menu |
 | Add / remove practice checkpoint | Z / X | Practice HUD |
 
+## Downloads v2.1.0 (Android · Windows · Linux)
+
+[![GET v2.1.0](https://img.shields.io/badge/GET%20v2.1.0-00F0FF?style=for-the-badge&logo=github&logoColor=black)](https://github.com/Pierreg99/Cyberdash-Rhythm-Platformer-GAME/releases/tag/v2.1.0)
+
+| Platform | File | Notes |
+|---|---|---|
+| Android 8.0+ | `Cyber-Dash-2.1.0-code-2-android-debug.apk` | Debug-signed for sideloading. Signed with a different debug key than the v2.0.4 APK, so uninstall v2.0.4 first (local progress on the phone is lost). |
+| Windows x64 | `Cyber-Dash-2.1.0-windows-x64-setup.exe` / `-portable.exe` | Not code-signed; SmartScreen will warn. Built on Linux, not tested on Windows. |
+| Linux x64 | `Cyber-Dash-2.1.0-linux-x86_64.AppImage` / `-linux-amd64.deb` | AppImage start-tested under Xvfb. |
+
+Check downloads against `SHA256SUMS.txt` in the release. All builds run the same offline game files; progress is stored locally.
+
+Build them yourself (Node 20+, JDK 17+, Android SDK Platform 36; Windows builds on Linux need Wine):
+
+```sh
+npm ci
+npm run desktop:linux     # release/*.AppImage + *.deb
+npm run desktop:windows   # release/*-setup.exe + *-portable.exe
+npm run android:debug     # android/app/build/outputs/apk/debug/app-debug.apk
+```
+
 ## Android preview
 
 <div align="center">
