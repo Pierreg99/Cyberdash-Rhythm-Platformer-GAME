@@ -1,5 +1,18 @@
 # CHANGELOG — CYBER DASH
 
+## [2.1.0] — 2026-12-17 — MULTIPLATFORM RELEASE
+
+### Added
+- Desktop builds with Electron 44.5.0 / electron-builder 26.15.3: Windows x64 (NSIS setup + portable) and Linux x64 (AppImage + .deb). The game is served from a private `cyberdash://` scheme; no local server, no network access needed, navigation outside the game is blocked (`desktop/`, `scripts/stage-desktop.mjs`, `electron-builder.yml`).
+- npm scripts `desktop:stage`, `desktop:dev`, `desktop:linux`, `desktop:windows`, `android:debug`.
+
+### Changed
+- Android packaging from branch `android-apk-v2.0.4` (native WebView wrapper, offline Tailwind CSS, touch/pause fixes) merged into the release line; Android `versionCode` 2.
+- Version 2.0.4 → 2.1.0 (`package.json`, `VERSION`, `build.js`, UI pill).
+
+### Known limits
+- Android APK is debug-signed (new debug key → uninstall v2.0.4 first). Windows builds are unsigned and untested on Windows. No physical-device test.
+
 ## [2.0.4] — 2026-09-29
 
 ### Mobile / responsive

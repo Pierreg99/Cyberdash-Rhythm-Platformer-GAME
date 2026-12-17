@@ -88,7 +88,7 @@ export class Player {
         // 1. CUBE
         if (this.form === 'CUBE') {
             this.vy += g;
-            if (input.hold && this.grounded) {
+            if ((input.hold || input.tap) && this.grounded) {
                 this.vy = jumpForce;
                 this.grounded = false;
                 if (soundEngine) soundEngine.playSFX('jump');
@@ -105,7 +105,7 @@ export class Player {
             const shipThrust = -0.65 * (this.isMini ? 1.15 : 1.0) * this.gravityDir;
             const shipGrav = 0.55 * (this.isMini ? 1.15 : 1.0) * this.gravityDir;
 
-            if (input.hold) this.vy += shipThrust;
+            if (input.hold || input.tap) this.vy += shipThrust;
             else this.vy += shipGrav;
 
             const maxShipSpeed = 12 * (this.isMini ? 1.1 : 1.0);
@@ -127,7 +127,7 @@ export class Player {
         // 4. WAVE (Razor 45-degree angle movement)
         else if (this.form === 'WAVE') {
             const waveSpeed = this.vx * (this.isMini ? 1.2 : 1.0) * this.gravityDir;
-            if (input.hold) {
+            if (input.hold || input.tap) {
                 this.vy = -waveSpeed;
                 this.rot = -45 * this.gravityDir;
             } else {
@@ -152,7 +152,7 @@ export class Player {
         // 6. ROBOT (Variable height booster jump)
         else if (this.form === 'ROBOT') {
             this.vy += g;
-            if (input.hold) {
+            if (input.hold || input.tap) {
                 if (this.grounded) {
                     this.robotBoosting = true;
                     this.robotBoostTime = 0;

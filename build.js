@@ -45,7 +45,7 @@ function copyDirRecursive(src, dest) {
         } else {
             const ext = path.extname(entry.name).toLowerCase();
             // Copy JS verbatim — naive comment stripping breaks regex/templates/URLs in ES modules.
-            if (ext === '.js') {
+            if (ext === '.js' || entry.name === 'tailwind.css') {
                 fs.copyFileSync(srcPath, destPath);
                 continue;
             }
@@ -89,7 +89,7 @@ function build() {
 
     const distPackage = {
         name: 'cyber-dash-dist',
-        version: '2.0.4',
+        version: '2.1.0',
         private: true,
         type: 'module',
         scripts: {
