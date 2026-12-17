@@ -9,7 +9,11 @@
     <meta property="og:description" content="Live neon rhythm platformer: Sector Matrix, 6 forms, CRYO ice tier.">
     <meta property="og:image" content="docs/images/banner.jpg">
     <meta property="og:type" content="website">
-    <meta name="theme-color" content="#00f0ff">
+    <meta name="theme-color" content="#050508">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="format-detection" content="telephone=no">
     <link rel="icon" type="image/png" sizes="512x512" href="docs/images/icon-512.png">
     <link rel="icon" type="image/png" sizes="192x192" href="docs/images/icon-192.png">
     <link rel="apple-touch-icon" href="docs/images/icon-512.png">
@@ -75,7 +79,7 @@
             </div>
 
             <!-- Bottom HUD Row: Hearts, Energy Progress & Timeline Icons (Matching Screenshot 2) -->
-            <div class="w-full flex items-center justify-between gap-4 pb-1">
+            <div id="hud-bottom-row" class="w-full flex items-center justify-between gap-4 pb-1">
                 <!-- 3 Cyan Cyber Hearts (2 filled + 1 outline, Screenshot 2) -->
                 <div id="hud-hearts" class="flex items-center gap-1.5 text-cyan">
                     <svg class="hud-heart filled w-5 h-5 drop-shadow-[0_0_8px_#00f0ff]" viewBox="0 0 24 24"><defs><linearGradient id="heartGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#a8eeff"/><stop offset="100%" stop-color="#00f0ff"/></linearGradient></defs><path fill="url(#heartGrad)" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
@@ -132,7 +136,7 @@
                 <div class="flex items-center gap-3">
                     <div class="w-3 h-3 rounded-full bg-cyan animate-pulse shadow-[0_0_10px_#00f0ff]"></div>
                     <span class="text-xs font-mono tracking-[0.25em] text-cyan uppercase font-bold">CYBER DASH</span>
-                    <span class="px-2 py-0.5 rounded-full text-[9px] font-mono font-black bg-cyan/20 text-cyan border border-cyan/40">v2.1.0 CRYO</span>
+                    <span class="px-2 py-0.5 rounded-full text-[9px] font-mono font-black bg-cyan/20 text-cyan border border-cyan/40">v2.2.0 CRYO</span>
                 </div>
                 <div class="flex flex-wrap items-center justify-end gap-2 md:gap-4 text-sm font-mono font-bold menu-currency-row">
                     <button id="btn-daily-faucet" class="btn-cyber px-2.5 py-1.5 rounded-lg text-[11px] font-mono font-black text-gold border-gold/40 hover:border-gold flex items-center gap-1 tap-target">
@@ -667,6 +671,16 @@
         <!-- ===================================================================
              VISUAL LEVEL EDITOR OVERLAY (SECTOR LAB)
         =================================================================== -->
+
+        <!-- Phone held upright during a run: too little track ahead, ask to rotate -->
+        <div id="rotate-hint" class="rotate-hint hidden" role="dialog" aria-live="polite" aria-label="Rotate your device">
+            <div class="rotate-hint-card">
+                <svg class="rotate-hint-icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="15" y="6" width="18" height="30" rx="3"/><path d="M8 30a16 16 0 0 0 16 12M40 18A16 16 0 0 0 24 6"/><path d="M36 40l-6 2 2-6M12 8l6-2-2 6"/></svg>
+                <p class="rotate-hint-title">ROTATE TO LANDSCAPE</p>
+                <p class="rotate-hint-text">Upright, the track ahead is too short to react. Turn your device sideways to continue.</p>
+                <button type="button" id="btn-rotate-continue" class="btn-cyber rotate-hint-btn tap-target">PLAY UPRIGHT ANYWAY</button>
+            </div>
+        </div>
 
         <!-- Mobile touch jump control (shown in PLAYING on coarse pointers) -->
         <div id="touch-controls" class="touch-controls hidden" aria-hidden="true">

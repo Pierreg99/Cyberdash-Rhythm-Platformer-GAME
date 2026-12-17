@@ -209,7 +209,7 @@ export class Player {
         if (this.trails.length > 28) this.trails.shift();
     }
 
-    draw(ctx, cx, levelThemeColor) {
+    draw(ctx, cx, levelThemeColor, k = 1) {
         if (this.dead) return;
         const sx = this.x - cx;
         const sy = this.y;
@@ -219,7 +219,7 @@ export class Player {
         // 1. Draw Customizable Trails
         for (let i = 0; i < this.trails.length; i++) {
             const t = this.trails[i];
-            t.a -= 0.04;
+            t.a -= 0.04 * k;
             if (t.a > 0) {
                 ctx.save();
                 ctx.globalAlpha = t.a * 0.7;

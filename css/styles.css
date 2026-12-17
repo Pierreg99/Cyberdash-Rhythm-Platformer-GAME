@@ -1068,3 +1068,156 @@ html {
         transform: none;
     }
 }
+
+/* ===================================================================
+   2.2.0 MOBILE / TABLET PASS
+   =================================================================== */
+html,
+body {
+    overscroll-behavior: none;          /* no pull-to-refresh / rubber band mid-run */
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+}
+body {
+    height: 100dvh;
+    -webkit-touch-callout: none;        /* no iOS long-press callout on canvas/buttons */
+    -webkit-tap-highlight-color: transparent;
+}
+#render-core {
+    -webkit-touch-callout: none;
+}
+
+/* Touch HUD: keep the bottom HUD row clear of the jump button */
+@media (any-pointer: coarse), (hover: none) {
+    #hud-bottom-row {
+        padding-right: calc(104px + env(safe-area-inset-right, 0px));
+    }
+}
+
+/* Short landscape phones: smaller, lower, see-through jump button so incoming
+   obstacles at the right edge stay visible (whole screen still jumps). */
+@media (max-height: 520px) and (orientation: landscape) {
+    .touch-controls {
+        bottom: max(0.5rem, env(safe-area-inset-bottom, 0px));
+        right: max(0.75rem, env(safe-area-inset-right, 0px));
+    }
+    .touch-btn {
+        width: 64px;
+        height: 64px;
+        opacity: 0.6;
+        font-size: 0.6rem;
+    }
+    .touch-btn.is-active {
+        opacity: 1;
+    }
+    #hud-bottom-row {
+        padding-right: calc(80px + env(safe-area-inset-right, 0px));
+    }
+}
+
+/* Tablets (iPad, large Android): bigger thumb target and roomier HUD */
+@media (min-width: 900px) and (min-height: 600px) and (any-pointer: coarse),
+       (min-width: 760px) and (min-height: 900px) and (any-pointer: coarse) {
+    .touch-btn {
+        width: 112px;
+        height: 112px;
+        font-size: 0.8rem;
+    }
+    .touch-btn svg {
+        width: 2.25rem;
+        height: 2.25rem;
+    }
+    .touch-controls {
+        right: max(1.75rem, env(safe-area-inset-right, 0px));
+        bottom: max(1.75rem, env(safe-area-inset-bottom, 0px));
+    }
+    #hud-bottom-row {
+        padding-right: calc(136px + env(safe-area-inset-right, 0px));
+    }
+    #btn-in-game-pause {
+        min-width: 52px;
+        min-height: 52px;
+    }
+    .matrix-card {
+        min-height: 92px;
+    }
+}
+
+/* Rotate hint (phone portrait during a run) */
+.rotate-hint {
+    position: absolute;
+    inset: 0;
+    z-index: 70;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: max(1rem, env(safe-area-inset-top, 0px)) max(1rem, env(safe-area-inset-right, 0px))
+             max(1rem, env(safe-area-inset-bottom, 0px)) max(1rem, env(safe-area-inset-left, 0px));
+    background: rgba(5, 5, 8, 0.82);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+}
+.rotate-hint.hidden {
+    display: none;
+}
+.rotate-hint-card {
+    max-width: 22rem;
+    text-align: center;
+    color: #00f0ff;
+    font-family: 'Courier New', Consolas, monospace;
+}
+.rotate-hint-icon {
+    width: 72px;
+    height: 72px;
+    margin: 0 auto 1rem;
+    filter: drop-shadow(0 0 10px rgba(0, 240, 255, 0.6));
+    animation: rotate-hint-turn 2.4s ease-in-out infinite;
+}
+.rotate-hint-title {
+    font-weight: 900;
+    letter-spacing: 0.18em;
+    font-size: 1rem;
+    margin-bottom: 0.5rem;
+}
+.rotate-hint-text {
+    color: #cfd8e3;
+    font-size: 0.8rem;
+    line-height: 1.5;
+    margin-bottom: 1.25rem;
+}
+.rotate-hint-btn {
+    min-height: 44px;
+    padding: 0.6rem 1rem;
+    border-radius: 0.75rem;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    color: #fff;
+}
+@keyframes rotate-hint-turn {
+    0%, 20% { transform: rotate(0deg); }
+    50%, 70% { transform: rotate(-90deg); }
+    100% { transform: rotate(0deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .rotate-hint-icon { animation: none; }
+}
+
+/* Tablet portrait (iPad, 10-11" Android): two wide sector cards per row instead of
+   four truncated ones, and taller scroll lists to use the extra height. */
+@media (min-width: 700px) and (max-width: 1023px) and (orientation: portrait) {
+    #level-select-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.75rem;
+    }
+    #level-select-grid .matrix-card {
+        min-height: 104px;
+    }
+}
+@media (min-height: 900px) and (any-pointer: coarse) {
+    #store-catalog-grid,
+    #armory-characters-grid,
+    #achievements-grid {
+        max-height: 45vh;
+    }
+}

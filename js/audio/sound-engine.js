@@ -246,6 +246,13 @@ export class CryoAudioEngine {
         this.ctx?.suspend();
     }
 
+    // Called on every user gesture: creates/resumes the AudioContext inside the gesture
+    // (required by iOS Safari and Android WebView), but never un-pauses a paused run.
+    unlock() {
+        if (this.isPaused) return;
+        if (!this.ctx || this.ctx.state !== 'running') this.init();
+    }
+
     resume() {
         if (!this.isPaused) return;
         this.isPaused = false;

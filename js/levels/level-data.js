@@ -588,7 +588,7 @@ export const LEVELS = [
  */
 export function drawLevelMap(ctx, levelData, camX, groundY, levelColor = '#00f0ff') {
     const TS = BASE_TILE_SIZE;
-    const screenWidth = ctx.canvas.width;
+    const screenWidth = ctx.canvas.width / (ctx.getTransform().a || 1); // world units
     const now = Date.now() * 0.005;
 
     for (let i = 0; i < levelData.length; i++) {

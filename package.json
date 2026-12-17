@@ -1,6 +1,6 @@
 {
   "name": "cyber-dash",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "Cyber Dash — High-Octane Cyberpunk Rhythm Platformer with CRYO Ice Tier and 16 Sectors",
   "type": "module",
   "main": "server.js",

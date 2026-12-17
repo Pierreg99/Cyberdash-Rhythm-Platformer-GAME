@@ -231,14 +231,15 @@ export class ParticleSystem {
         this.emitFreezeShatter(x, y);
     }
 
-    updateAndDraw(ctx, cx, screenWidth, screenHeight) {
+    updateAndDraw(ctx, cx, screenWidth, screenHeight, k = 1) {
+        // k = elapsed 60 Hz steps this frame (frame-rate independent motion/fade)
         ctx.save();
 
         // 1. Draw Speed Warp Lines
         for (let i = this.speedLines.length - 1; i >= 0; i--) {
             const sl = this.speedLines[i];
-            sl.x -= sl.speed;
-            sl.life -= 0.05;
+            sl.x -= sl.speed * k;
+            sl.life -= 0.05 * k;
             if (sl.life <= 0 || sl.x - cx < -100) {
                 this.speedLines.splice(i, 1);
                 continue;
@@ -255,8 +256,8 @@ export class ParticleSystem {
         // 2. Draw Expanding Rings
         for (let i = this.rings.length - 1; i >= 0; i--) {
             const r = this.rings[i];
-            r.radius += r.growth;
-            r.life -= r.decay;
+            r.radius += r.growth * k;
+            r.life -= r.decay * k;
             if (r.life <= 0 || r.radius >= r.maxRadius) {
                 this.rings.splice(i, 1);
                 continue;
@@ -274,9 +275,9 @@ export class ParticleSystem {
         // 3. Draw Particles
         for (let i = this.particles.length - 1; i >= 0; i--) {
             const p = this.particles[i];
-            p.x += p.vx;
-            p.y += p.vy;
-            p.life -= p.decay;
+            p.x += p.vx * k;
+            p.y += p.vy * k;
+            p.life -= p.decay * k;
             if (p.life <= 0) {
                 this.particles.splice(i, 1);
                 continue;
@@ -315,8 +316,8 @@ export class ParticleSystem {
         ctx.textAlign = 'center';
         for (let i = this.floatingTexts.length - 1; i >= 0; i--) {
             const ft = this.floatingTexts[i];
-            ft.y -= 1.2;
-            ft.life -= ft.decay;
+            ft.y -= 1.2 * k;
+            ft.life -= ft.decay * k;
             if (ft.life <= 0) {
                 this.floatingTexts.splice(i, 1);
                 continue;
