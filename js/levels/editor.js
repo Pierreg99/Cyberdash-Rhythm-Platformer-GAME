@@ -115,8 +115,10 @@ export class LevelEditor {
 
     render(ctx, groundY) {
         const TS = BASE_TILE_SIZE;
-        const width = ctx.canvas.width;
-        const height = ctx.canvas.height;
+        // World units: the canvas backing store may be scaled up for high-DPI screens.
+        const renderScale = ctx.getTransform().a || 1;
+        const width = ctx.canvas.width / renderScale;
+        const height = ctx.canvas.height / renderScale;
 
         // 1. Clear background
         ctx.fillStyle = this.level.bg || '#050518';

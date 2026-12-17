@@ -16,6 +16,11 @@ import { icon as cdIcon } from './ui/icons.js';
 
 const STEP_MS = 1000 / 60;
 const MIN_CANVAS_HEIGHT = 540;
+// Mobile/tablet rendering: draw at device pixels for sharp neon edges, but cap the cost.
+const MAX_RENDER_SCALE = 2;          // never more than 2 backing pixels per world unit
+const LOW_END_RENDER_SCALE = 1.5;    // 4 cores or less, or 3 GB RAM or less
+const MAX_BACKING_PIXELS = 2560 * 1440;
+const MIN_PLAY_VIEW_WIDTH = 640;     // narrower views (phone portrait) show too little track ahead
 const JUMP_KEYS = new Set(['Space', 'ArrowUp', 'KeyW']);
 
 export class CyberDashGame {
@@ -48,12 +53,31 @@ export class CyberDashGame {
         this.lastFpsUpdate = 0;
 
         this.editorPointer = null;
+
+        // Logical (world) view size; the canvas backing store is viewW*renderScale.
+        this.viewW = 0;
+        this.viewH = 0;
+        this.renderScale = 1;
+        const lowEnd = (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 3;
+        this.maxRenderScale = lowEnd ? LOW_END_RENDER_SCALE : MAX_RENDER_SCALE;
+        this.slowSeconds = 0;
+        this.portraitDismissed = false;
     }
 
     init() {
         this.resize();
         window.addEventListener('resize', () => this.resize());
         window.visualViewport?.addEventListener('resize', () => this.resize());
+        window.addEventListener('orientationchange', () => setTimeout(() => this.resize(), 150));
+        // iOS/Android only start Web Audio inside a user gesture: unlock it on the first touch.
+        const unlockAudio = () => this.soundEngine.unlock();
+        for (const event of ['pointerdown', 'touchend', 'keydown']) {
+            window.addEventListener(event, unlockAudio, { capture: true, passive: true });
+        }
+        document.getElementById('btn-rotate-continue')?.addEventListener('click', () => {
+            this.portraitDismissed = true;
+            this.updateTouchControls();
+        });
         window.addEventListener('blur', () => this.clearInput());
         document.addEventListener('visibilitychange', () => {
             if (document.hidden) this.handleBackground();
@@ -78,7 +102,21 @@ export class CyberDashGame {
         // Keep enough vertical room for the authored tracks on short landscape screens.
         const h = Math.max(MIN_CANVAS_HEIGHT, Math.round(height));
         const w = Math.round(width * h / height);
-        if (w !== this.canvas.width || h !== this.canvas.height || !this.groundY) {
+
+        // Backing store at device resolution (capped), so high-DPI phones/tablets stay sharp.
+        const dpr = window.devicePixelRatio || 1;
+        const budget = Math.sqrt(MAX_BACKING_PIXELS / (w * h));
+        const scale = Math.max(1, Math.min(height * dpr / h, this.maxRenderScale, budget));
+        const bw = Math.round(w * scale);
+        const bh = Math.round(h * scale);
+        if (bw !== this.canvas.width || bh !== this.canvas.height) {
+            this.canvas.width = bw;
+            this.canvas.height = bh;
+        }
+        this.renderScale = bw / w;
+
+        const wasNarrow = this.viewW > 0 && this.viewW < MIN_PLAY_VIEW_WIDTH;
+        if (w !== this.viewW || h !== this.viewH || !this.groundY) {
             const groundY = h - Math.max(90, Math.round(h * 0.12));
             const groundShift = groundY - this.groundY;
             if (this.isRunning() || this.mode === 'PAUSED' || this.mode === 'VICTORY') {
@@ -91,12 +129,19 @@ export class CyberDashGame {
                 this.player.trails.length = 0;
                 this.particles.reset();
             }
-            this.canvas.width = w;
-            this.canvas.height = h;
+            this.viewW = w;
+            this.viewH = h;
             this.groundY = groundY;
             this.camera.init(w, h, groundY);
         }
+        // Turning a phone to portrait mid-run: pause instead of running blind.
+        if (!wasNarrow && this.isNarrowView() && this.mode === 'PLAYING') this.togglePause();
         this.updateTouchControls();
+    }
+
+    isNarrowView() {
+        return this.viewW > 0 && this.viewW < MIN_PLAY_VIEW_WIDTH
+            && window.matchMedia('(any-pointer: coarse), (hover: none)').matches;
     }
 
     isRunning() {
@@ -108,6 +153,13 @@ export class CyberDashGame {
         const show = this.isRunning() && window.matchMedia('(any-pointer: coarse), (hover: none)').matches;
         el.classList.toggle('hidden', !show);
         el.setAttribute('aria-hidden', String(!show));
+
+        const hint = document.getElementById('rotate-hint');
+        if (hint) {
+            const inRun = this.isRunning() || this.mode === 'PAUSED';
+            if (!inRun) this.portraitDismissed = false;
+            hint.classList.toggle('hidden', !(inRun && this.isNarrowView() && !this.portraitDismissed));
+        }
     }
 
     pressJump(source) {
@@ -152,16 +204,16 @@ export class CyberDashGame {
 
     bindTouchControls() {
         const btn = document.getElementById('touch-jump');
+        // Multi-touch: a second finger on the button counts too (each pointer is tracked by id).
         btn.addEventListener('pointerdown', e => {
-            if (!e.isPrimary || e.button !== 0 || !this.pressJump(e.pointerId)) return;
+            if (e.button !== 0 || !this.pressJump(e.pointerId)) return;
             e.preventDefault();
             btn.setPointerCapture(e.pointerId);
             btn.classList.add('is-active');
         });
         const release = e => {
-            if (!e.isPrimary) return;
             this.releaseJump(e.pointerId);
-            btn.classList.remove('is-active');
+            if (!this.jumpInputs.size) btn.classList.remove('is-active');
         };
         for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) {
             btn.addEventListener(event, release);
@@ -175,8 +227,8 @@ export class CyberDashGame {
     canvasPoint(event) {
         const rect = this.canvas.getBoundingClientRect();
         return {
-            x: (event.clientX - rect.left) * this.canvas.width / rect.width,
-            y: (event.clientY - rect.top) * this.canvas.height / rect.height
+            x: (event.clientX - rect.left) * this.viewW / rect.width,
+            y: (event.clientY - rect.top) * this.viewH / rect.height
         };
     }
 
@@ -206,7 +258,7 @@ export class CyberDashGame {
             if (this.editor.tool === 'pan') {
                 this.editor.camX = Math.max(0, this.editor.camX + this.editorPointer.x - x);
                 this.editorPointer.x = x;
-            } else if (x >= 0 && x < this.canvas.width && y >= 0 && y < this.canvas.height) {
+            } else if (x >= 0 && x < this.viewW && y >= 0 && y < this.viewH) {
                 this.editor.handleGridClick(x, y, this.groundY, this.editorPointer.erase);
             }
         });
@@ -218,9 +270,11 @@ export class CyberDashGame {
             });
         }
 
+        // Long-press on touch screens must not open a context menu mid-run.
         this.canvas.addEventListener('contextmenu', (e) => {
-            if (this.mode === 'EDITOR') e.preventDefault();
+            if (this.mode === 'EDITOR' || this.isRunning()) e.preventDefault();
         });
+        document.getElementById('touch-controls').addEventListener('contextmenu', e => e.preventDefault());
 
         // Editor Camera Pan (Wheel)
         this.canvas.addEventListener('wheel', (e) => {
@@ -526,6 +580,8 @@ export class CyberDashGame {
             console.warn('Audio start delayed until user interaction:', e);
         }
         this.resetRun();
+        // Started on a phone held upright: hold the run on the pause screen behind the rotate hint.
+        if (mode === 'PLAYING' && this.isNarrowView()) this.togglePause();
     }
 
     togglePause() {
@@ -755,7 +811,7 @@ export class CyberDashGame {
 
         // Speed warp particles
         if (this.player.speedMult > 1.0) {
-            this.particles.emitSpeedWarp(this.camera.x, this.player.y, this.player.speedMult, this.canvas.width, this.canvas.height);
+            this.particles.emitSpeedWarp(this.camera.x, this.player.y, this.player.speedMult, this.viewW, this.viewH);
         }
 
         // Physics Collision
@@ -843,11 +899,19 @@ export class CyberDashGame {
             this.fps = this.frameCount;
             this.frameCount = 0;
             this.lastFpsUpdate = timestamp;
+            this.adaptRenderScale();
             const fpsEl = document.getElementById('fps-counter');
             if (fpsEl) fpsEl.innerText = `${this.fps} FPS`;
         }
 
         this.updateEqualizerUI();
+
+        // Draw in world units; the transform maps them to the (higher-res) backing store.
+        this.ctx.setTransform(this.renderScale, 0, 0, this.renderScale, 0, 0);
+        // Effects that animate per drawn frame advance by 60 Hz steps, so 90/120 Hz screens
+        // and 30 fps devices show them at the same speed as a 60 Hz monitor.
+        const frameSteps = deltaMs / STEP_MS;
+        const pulseDecay = Math.pow(0.9, frameSteps);
 
         // 1. EDITOR MODE RENDERING
         if (this.mode === 'EDITOR') {
@@ -866,14 +930,14 @@ export class CyberDashGame {
 
             // Draw Parallax Horizon & Grid
             this.camera.drawBackground(this.ctx, this.activeLevel, this.soundEngine.visualPulse);
-            this.soundEngine.visualPulse *= 0.9;
+            this.soundEngine.visualPulse *= pulseDecay;
 
             // Draw Level Blocks & Hazards
             drawLevelMap(this.ctx, this.activeLevel.data, this.camera.x, this.groundY, this.activeLevel.color);
 
             // Draw Player & Particles
-            this.player.draw(this.ctx, this.camera.x, this.activeLevel.color);
-            this.particles.updateAndDraw(this.ctx, this.camera.x, this.canvas.width, this.canvas.height);
+            this.player.draw(this.ctx, this.camera.x, this.activeLevel.color, frameSteps);
+            this.particles.updateAndDraw(this.ctx, this.camera.x, this.viewW, this.viewH, frameSteps);
         }
 
         // 3. MENU MODE BACKGROUND
@@ -881,10 +945,24 @@ export class CyberDashGame {
             this.camera.x += 1.5 * deltaMs / STEP_MS;
             const previewLevel = LEVELS[this.menu.selectedLevelIndex] || LEVELS[0];
             this.camera.drawBackground(this.ctx, previewLevel, this.soundEngine.visualPulse);
-            this.soundEngine.visualPulse *= 0.9;
+            this.soundEngine.visualPulse *= pulseDecay;
         }
 
         requestAnimationFrame((t) => this.loop(t));
+    }
+
+    // Weak GPUs: if a run stays under 45 FPS for 3 s, drop render resolution a step (never below 1x).
+    adaptRenderScale() {
+        if (!this.isRunning() || document.hidden) {
+            this.slowSeconds = 0;
+            return;
+        }
+        this.slowSeconds = this.fps < 45 ? this.slowSeconds + 1 : 0;
+        if (this.slowSeconds >= 3 && this.renderScale > 1) {
+            this.maxRenderScale = Math.max(1, this.renderScale - 0.25);
+            this.slowSeconds = 0;
+            this.resize();
+        }
     }
 }
 

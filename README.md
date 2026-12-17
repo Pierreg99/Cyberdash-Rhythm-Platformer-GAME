@@ -104,15 +104,17 @@ Open [http://localhost:8080](http://localhost:8080) in a modern browser. Choose 
 | Return to hub (while paused) | H or B | Pause menu |
 | Add / remove practice checkpoint | Z / X | Practice HUD |
 
-## Downloads v2.1.0 (Android · Windows · Linux)
+## Downloads v2.2.0 (Android · Windows · Linux)
 
-[![GET v2.1.0](https://img.shields.io/badge/GET%20v2.1.0-00F0FF?style=for-the-badge&logo=github&logoColor=black)](https://github.com/Pierreg99/Cyberdash-Rhythm-Platformer-GAME/releases/tag/v2.1.0)
+[![GET v2.2.0](https://img.shields.io/badge/GET%20v2.2.0-00F0FF?style=for-the-badge&logo=github&logoColor=black)](https://github.com/Pierreg99/Cyberdash-Rhythm-Platformer-GAME/releases/tag/v2.2.0)
 
 | Platform | File | Notes |
 |---|---|---|
-| Android 8.0+ | `Cyber-Dash-2.1.0-code-2-android-debug.apk` | Debug-signed for sideloading. Signed with a different debug key than the v2.0.4 APK, so uninstall v2.0.4 first (local progress on the phone is lost). |
-| Windows x64 | `Cyber-Dash-2.1.0-windows-x64-setup.exe` / `-portable.exe` | Not code-signed; SmartScreen will warn. Built on Linux, not tested on Windows. |
-| Linux x64 | `Cyber-Dash-2.1.0-linux-x86_64.AppImage` / `-linux-amd64.deb` | AppImage start-tested under Xvfb. |
+| Android 8.0+ | `Cyber-Dash-2.2.0-code-3-android-debug.apk` | Debug-signed for sideloading. Installs over 2.1.0 (same key). Coming from the v2.0.4 prerelease APK: uninstall it first (different key; local progress on the phone is lost). |
+| Windows x64 | `Cyber-Dash-2.2.0-windows-x64-setup.exe` / `-portable.exe` | Not code-signed; SmartScreen will warn. Built on Linux, not tested on Windows. |
+| Linux x64 | `Cyber-Dash-2.2.0-linux-x86_64.AppImage` / `-linux-amd64.deb` | AppImage start-tested under Xvfb. |
+
+**Mobile & tablet (2.2.0):** sharp rendering on high-DPI screens (capped for performance), effects at the same speed on 60/90/120 Hz displays, multi-touch JUMP, rotate hint for phones held upright, larger touch controls on tablets. Landscape is the intended way to play on phones.
 
 Check downloads against `SHA256SUMS.txt` in the release. All builds run the same offline game files; progress is stored locally.
 

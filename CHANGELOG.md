@@ -1,5 +1,24 @@
 # CHANGELOG — CYBER DASH
 
+## [2.2.0] — 2026-12-17 — MOBILE & TABLET PASS
+
+### Fixed
+- **Sharp on high-DPI screens:** the canvas used to render at CSS pixels (or less), so phones and tablets with 2–3× displays showed a blurry, upscaled game. It now renders at device resolution, capped at 2× (1.5× on devices with ≤4 CPU cores or ≤3 GB RAM) and at 2560×1440 backing pixels. If a run stays under 45 FPS for 3 s, the resolution drops a step (never below 1×). Gameplay coordinates are unchanged.
+- **Effects at the same speed on every screen:** particles, rings, speed lines, floating texts, player trails and the audio pulse advanced once per drawn frame, so they ran twice as fast on 120 Hz phones/iPads and half speed at 30 FPS. They now advance per 60 Hz step like the physics already did.
+- **Multi-touch:** a second finger on the JUMP button was ignored (only the primary pointer counted). Each finger is now tracked.
+- **Long-press:** no context menu / iOS callout during a run; no pull-to-refresh or rubber-band scrolling; no text-size inflation.
+- **Audio unlock:** Web Audio is created/resumed on the first touch, click or key (iOS Safari, Android WebView), without un-pausing a paused run.
+
+### Added
+- **Phone portrait:** when a run starts or the phone turns upright mid-run, the run pauses and a "Rotate to landscape" hint appears (the upright view shows too little track ahead). "Play upright anyway" dismisses it for that run. Tablets in portrait are wide enough and play normally.
+- **Touch layout:** on short landscape phones the JUMP button is 64 px, lower and see-through so incoming obstacles at the right edge stay visible (the whole screen still jumps). On tablets it is 112 px. The bottom HUD row keeps clear of the button.
+- **Tablet portrait menu:** two wide sector cards per row instead of four truncated ones; store/character/achievement lists use more of a tall screen.
+- **Android wrapper:** WebView text zoom fixed at 100 % (system font size no longer breaks the layout), media playback without an extra gesture, explicit hardware acceleration, resizable activity, and no WebView restart on density/UI-mode/keyboard changes.
+- Web app meta tags for home-screen fullscreen (iOS/Android); theme colour matches the dark background.
+
+### Changed
+- Version 2.1.0 → 2.2.0, Android `versionCode` 3. The APK is signed with the same debug key as 2.1.0, so it installs over 2.1.0.
+
 ## [2.1.0] — 2026-12-17 — MULTIPLATFORM RELEASE
 
 ### Added

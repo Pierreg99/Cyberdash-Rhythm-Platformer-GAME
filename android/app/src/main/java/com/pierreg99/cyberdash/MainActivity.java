@@ -59,6 +59,10 @@ public final class MainActivity extends ComponentActivity {
         settings.setDomStorageEnabled(true);
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
+        // Android "font size" accessibility setting must not blow up the game HUD/menu layout.
+        settings.setTextZoom(100);
+        // Web Audio starts with the first tap in the game; no separate media gesture needed.
+        settings.setMediaPlaybackRequiresUserGesture(false);
         gameView.setWebChromeClient(new WebChromeClient());
         gameView.setWebViewClient(new WebViewClient() {
             @Override
